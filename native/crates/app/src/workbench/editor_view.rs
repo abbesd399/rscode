@@ -340,7 +340,7 @@ impl Workbench {
                     .text_color(crate::custom_ui_tokens::run_button_hover_color())
                     .shadow(crate::custom_ui_tokens::run_button_hover_shadow())
             })
-            .on_click(cx.listener(|workbench, event: &ClickEvent, window, cx| {
+            .on_click(cx.listener(|workbench, event: &gpui::ClickEvent, window, cx| {
                 let command = if event.modifiers().shift { "workbench.action.tasks.runTask" } else { "code-runner.run" };
                 drop(workbench.execute_command(command, Vec::new(), window, cx));
             }));

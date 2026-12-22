@@ -288,6 +288,8 @@ mod empty_editor_hint;
 mod text_input;
 mod timeline_view;
 mod title_bar_actions;
+// CUSTOM_UI: unused after simplifying the title bar right slot.
+#[allow(unused_imports, reason = "retained for easier rebasing with upstream")]
 use title_bar_actions::TITLE_BAR_LEADING_GROUP;
 mod type_navigation;
 pub(crate) mod unattended_restart;
@@ -1708,7 +1710,7 @@ impl Workbench {
         if host::is_always_on_top(window) {
             layout_actions.insert(0, ("pinned", "Turn Off Always on Top", "workbench.action.disableWindowAlwaysOnTop"));
         }
-        let _ = (viewport_width, disabled, editor_actions, layout_control_enabled, layout_actions, editor_action_items, global_context);
+        let _ = (viewport_width, disabled, editor_actions, layout_control_enabled, layout_actions, editor_action_items);
         // CUSTOM_UI: keep right slot minimal with a single lavender Settings gear next to Windows window controls.
         let mut actions = Vec::new();
         let global_context = (!compact).then(|| context.get_or_init(|| self.key_context(window)));
