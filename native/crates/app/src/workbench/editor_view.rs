@@ -292,14 +292,14 @@ impl Workbench {
     /// The editor actions toolbar of a group title (`MenuId.EditorTitle`, Split Editor, lock, more), drawn only with
     /// `workbench.editor.editorActionsLocation: default` and tabs (editorTabsControl.ts `editorActionsEnabled`). The
     /// active group's is a tab stop.
+    // CUSTOM_UI: keep only the single enlarged mint-green Run button in the editor tab bar toolbar.
     fn editor_title_toolbar(&self, context: &OnceCell<KeyContext>, window: &Window, cx: &mut Context<Self>) -> Option<Div> {
         if self.editor_actions_location() != "default" {
             return None;
         }
         let icon_color = self.color("icon.foreground");
         let bar = (!self.editor_groups.drawing_inactive).then_some(EDITOR_ACTIONS);
-        let more = self.title_action(bar, "more", self.editor_title_more_button(icon_color, false, cx), cx);
-        let toolbar = div().flex_none().flex().items_center().children(self.editor_title_primary_actions(bar, icon_color, context, window, cx)).child(more);
+        let toolbar = div().flex_none().flex().items_center().children(self.editor_title_primary_actions(bar, icon_color, context, window, cx));
         Some(match bar {
             Some(bar) => self.action_bar(bar, false, toolbar, cx),
             None => toolbar,
@@ -316,29 +316,35 @@ impl Workbench {
 
     /// The editor title toolbar's primary actions; the title bar shows them in `color` when the editor actions are there.
     /// `context`: the key context its caller shares among its parts.
+    // CUSTOM_UI: single enlarged hollow mint-green Run button on the far right of the editor tab bar.
     pub(super) fn editor_title_primary_actions(&self, bar: Option<&'static str>, color: gpui::Rgba, context: &OnceCell<KeyContext>, window: &Window, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let _ = (color, context, window);
         let mut actions = Vec::new();
-        // searchEditor.contribution.ts: Rerun Search sits in the editor title of a search editor.
-        if self.active_search_editor().is_some() {
-            let rerun = self.icon("refresh", 22., 16., color).id("rerun-search").cursor_pointer().on_click(cx.listener(|workbench, _, window, cx| {
-                workbench.execute_command("rerunSearchEditorSearch", Vec::new(), window, cx);
-            }));
-            actions.push(self.title_action(bar, "rerun", rerun, cx));
-        }
-        // A group that is not active shows only the overflow menu.
-        if self.editor_groups.drawing_inactive {
+        if self.editor_groups.drawing_inactive || self.editors.active_index().is_none() {
             return actions;
         }
-        let mut ordered = self.editor_title_actions(bar, context, window, cx);
-        let split = self.icon("split-horizontal", 22., 16., color).id("split-editor").debug_selector(|| "split-editor".into()).cursor_pointer().on_click(cx.listener(|workbench, _, window, cx| {
-            workbench.execute_command("workbench.action.splitEditor", Vec::new(), window, cx);
-        }));
-        // editor.contribution.ts `SPLIT_ORDER`: Split Editor sits before the items ordered after 100000 (Toggle Files).
-        ordered.push((100000., self.title_action(bar, "split", split, cx)));
-        ordered.sort_by(|a, b| a.0.total_cmp(&b.0));
-        actions.extend(ordered.into_iter().map(|(_, element)| element));
-        actions.extend(self.lock_group_action(self.editors.id, cx).map(|lock| self.title_action(bar, "lock", lock, cx)));
-        actions.extend(self.editor_title_close_action(color, cx).map(|close| self.title_action(bar, "close", close, cx)));
+        let run = self
+            .icon("play", crate::custom_ui_tokens::RUN_BUTTON_WIDTH, crate::custom_ui_tokens::RUN_BUTTON_ICON_PX, crate::custom_ui_tokens::run_button_color())
+            .id("custom-ui-run-active-file")
+            .debug_selector(|| "custom-ui-run-active-file".into())
+            .w(crate::custom_ui_tokens::run_button_width())
+            .h(crate::custom_ui_tokens::run_button_height())
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(crate::custom_ui_tokens::pill_radius())
+            .cursor_pointer()
+            .hover(|button| {
+                button
+                    .bg(crate::custom_ui_tokens::run_button_hover_background())
+                    .text_color(crate::custom_ui_tokens::run_button_hover_color())
+                    .shadow(crate::custom_ui_tokens::run_button_hover_shadow())
+            })
+            .on_click(cx.listener(|workbench, event: &ClickEvent, window, cx| {
+                let command = if event.modifiers().shift { "workbench.action.tasks.runTask" } else { "code-runner.run" };
+                drop(workbench.execute_command(command, Vec::new(), window, cx));
+            }));
+        actions.push(self.title_action(bar, "run", run, cx));
         actions
     }
 
@@ -1049,7 +1055,23 @@ impl Workbench {
     /// Without high contrast it is outlined in the tab border, the active one with a top and a bottom stroke inset by its
     /// radius, a hovered inactive one with the hover border along its bottom.
     fn pill_tab_fill(&self, active: bool, colors: crate::theme::EditorTabColors, strokes: crate::theme::EditorTabStrokes, last_pinned_border: Option<Rgba>, top: f32, tab_group: gpui::SharedString) -> Div {
-        let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(px(4.)).children(last_pinned_border.map(last_pinned_line));
+        // CUSTOM_UI: detached 6px rounded lavender pill for active editor tabs.
+        if active {
+            let _ = (colors, strokes, tab_group);
+            return div()
+                .absolute()
+                .left(px(2.))
+                .right(px(2.))
+                .top(px(top))
+                .h(px(24.))
+                .rounded(crate::custom_ui_tokens::pill_radius())
+                .bg(crate::custom_ui_tokens::active_tab_background())
+                .border_1()
+                .border_color(crate::custom_ui_tokens::active_tab_border())
+                .shadow(crate::custom_ui_tokens::active_tab_shadow())
+                .children(last_pinned_border.map(last_pinned_line));
+        }
+        let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(crate::custom_ui_tokens::pill_radius()).children(last_pinned_border.map(last_pinned_line));
         if self.theme.kind.is_high_contrast() {
             let contrast = self.color("contrastActiveBorder");
             return match active {
@@ -1089,18 +1111,10 @@ impl Workbench {
     /// connectedEditorTabs.css `.tab:not(.active) + .tab:not(.active) > .tab-divider`: 1x16px of tab.divider at the
     /// tab's start, vertically centered; high contrast hides it in the upper bar. Pills have it before every tab but
     /// the first, none in high contrast (tabs.css).
+    // CUSTOM_UI: remove harsh vertical dividers between editor tabs.
     fn shows_tab_divider(&self, index: usize, active: bool, row: TabRow) -> bool {
-        if !self.connected_editor_tabs() {
-            let first = match row {
-                TabRow::Main { first, .. } | TabRow::Upper { first, .. } => first,
-            };
-            return !first && !self.theme.kind.is_high_contrast();
-        }
-        let first = match row {
-            TabRow::Upper { .. } if self.theme.kind.is_high_contrast() => return false,
-            TabRow::Main { first, .. } | TabRow::Upper { first, .. } => first,
-        };
-        !active && !first && self.editors.active_index() != Some(index - 1)
+        let _ = (index, active, row);
+        false
     }
 
     fn tab_divider(&self) -> Div {

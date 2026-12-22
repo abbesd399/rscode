@@ -832,8 +832,8 @@ impl Workbench {
             .text_color(foreground)
             .when(active, |tab| tab.child(self.connected_pane_tab_fill(first, false, part)))
             .when(!active, |tab| tab.hover(|tab| tab.text_color(self.foreground_or("modernTab.hoverForeground"))).child(self.inactive_pane_tab_hover(&hover_group, false)).group(hover_group.clone()))
-            // connectedPaneTabs.css `.tab-divider`: 1x16px between two inactive tabs, transparent without `tab.divider`.
-            .when_some(self.theme.tab_divider().filter(|_| divider), |tab, color| {
+            // CUSTOM_UI: omit harsh vertical dividers between panel tabs.
+            .when_some(self.theme.tab_divider().filter(|_| false && divider), |tab, color| {
                 tab.child(div().debug_selector(|| "panel-tab-divider".into()).absolute().left_0().top(px((TITLE_HEIGHT - 16.) / 2.)).w(px(1.)).h(px(16.)).bg(color))
             })
             .child(div().flex_none().w(px(text_width(&label, 13., window))).whitespace_nowrap().line_height(px(24.)).child(label))
@@ -866,32 +866,27 @@ impl Workbench {
     /// `.tab-connected-edge` and the 7px shoulders curving into the strip's bottom line. The first tab meets the part's
     /// corner: no left edge or shoulder, its outer left corner square in compact density. A footer's tab opens upward
     /// (`.footer`, `scaleY(-1)`).
+    // CUSTOM_UI: detached 6px rounded lavender pill for active panel/sidebar composite tabs.
     pub(super) fn connected_pane_tab_fill(&self, first: bool, footer: bool, part: Part) -> Div {
-        let surface = self.color(if part == Part::Panel { "panel.background" } else { "sideBar.background" });
-        let border = self.connected_pane_tab_border(part);
-        let radius = px(7.);
-        let fill = div().absolute().left_0().right_0().bg(surface).border_r_1().border_color(border).when(!first, |fill| fill.border_l_1());
-        let round_left = !(first && self.compact_density());
-        let fill = match footer {
-            false => fill.top(px(-1.)).bottom_0().border_t_1().rounded_tr(radius).when(round_left, |fill| fill.rounded_tl(radius)),
-            true => fill.top_0().bottom(px(-1.)).border_b_1().rounded_br(radius).when(round_left, |fill| fill.rounded_bl(radius)),
-        };
-        let shoulder = |piece: Div| match footer {
-            false => piece.absolute().bottom_0().size(radius).bg(surface),
-            true => piece.absolute().top_0().size(radius).bg(surface),
-        };
-        let strip_corner = || match footer {
-            false => div().size_full().bg(self.tab_strip_background()).border_b_1().border_color(border),
-            true => div().size_full().bg(self.tab_strip_background()).border_t_1().border_color(border),
-        };
-        let left_corner = if footer { strip_corner().border_r_1().rounded_tr(radius) } else { strip_corner().border_r_1().rounded_br(radius) };
-        let right_corner = if footer { strip_corner().border_l_1().rounded_tl(radius) } else { strip_corner().border_l_1().rounded_bl(radius) };
+        let _ = (first, footer, part);
+        let top = (TITLE_HEIGHT - 24.) / 2.;
         div()
             .absolute()
             .inset_0()
-            .child(fill.debug_selector(|| "active-composite-tab".into()))
-            .when(!first, |tab| tab.child(shoulder(div().left(-radius)).child(left_corner)))
-            .child(shoulder(div().right(-radius)).child(right_corner))
+            .child(
+                div()
+                    .debug_selector(|| "active-composite-tab".into())
+                    .absolute()
+                    .left(px(4.))
+                    .right(px(4.))
+                    .top(px(top))
+                    .h(px(24.))
+                    .rounded(crate::custom_ui_tokens::pill_radius())
+                    .bg(crate::custom_ui_tokens::active_tab_background())
+                    .border_1()
+                    .border_color(crate::custom_ui_tokens::active_tab_border())
+                    .shadow(crate::custom_ui_tokens::active_tab_shadow()),
+            )
     }
 
     /// compositeBarActions.ts `computeTitle`: the name and the keybinding of the open command of the container's

@@ -25,6 +25,8 @@ mod corner_lab;
 mod retained_check;
 mod command_palette;
 mod commands;
+// CUSTOM_UI: centralized dark-slate & lavender pill style tokens.
+mod custom_ui_tokens;
 mod custom_tree;
 mod decorations;
 mod contextkey;

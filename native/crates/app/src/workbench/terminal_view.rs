@@ -1760,10 +1760,11 @@ impl Workbench {
                 .child(self.single_tab_title(instance))
                 .children(status.and_then(|status| status.icon).map(|icon| self.terminal_status_icon(instance.id, icon, color.unwrap_or(foreground))))
         });
+        // CUSTOM_UI: slightly roomier spacing between right-side terminal header action icons.
         div()
             .flex()
             .items_center()
-            .gap(px(4.))
+            .gap(px(6.))
             .when_some(active_title.filter(|_| show_active_terminal), |actions, title| {
                 actions.child(self.action_bar_item(
                     TERMINAL_VIEW_ID,
@@ -1796,7 +1797,7 @@ impl Workbench {
             .when(show_inline_actions, |actions| {
                 // terminalView.ts `panelOnlySplitAction`: only the view title forces Split into the panel.
                 let hover = self.color("toolbar.hoverBackground");
-                let split = self.turned_icon("split-horizontal", 22., 16., foreground, self.panel_title_icon_turns())
+                let split = self.turned_icon("split-horizontal", 24., 18., foreground, self.panel_title_icon_turns())
                     .id("workbench.action.terminal.split")
                     .debug_selector(|| "terminal-split".into())
                     .rounded(px(4.))

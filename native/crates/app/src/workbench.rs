@@ -1585,27 +1585,32 @@ impl Workbench {
             && (self.native_title_bar || !self.window_controls_hidden);
         let layout_control_enabled = self.setting("workbench.layoutControl.enabled") != Value::Bool(false);
         let disabled = self.color("disabledForeground");
+        // CUSTOM_UI: detached rounded lavender pill for the centered workspace title.
         let command_center = div()
             .id("command-center-center")
             .debug_selector(|| "command-center-center".into())
             .flex()
             .items_center()
-            // .command-center-center is 38vw wide, at most 600px, plus its border (titlebarpart.css); it shrinks
-            // between the menu bar and the actions instead of overlapping them in a narrow window.
-            .w(px((viewport_width * 0.38).min(600.) + 2.))
+            .justify_center()
+            .px(px(18.))
             .flex_shrink(1.)
             .min_w_0()
             .overflow_hidden()
             .relative()
             .cursor_pointer()
             .h(px(24.))
-            .pl(px(8.))
             .border_1()
-            .rounded(px(6.))
-            .bg(self.color(if self.command_center_debugging() { "commandCenter.debuggingBackground" } else { "commandCenter.background" }))
-            .border_color(self.color(if active { "commandCenter.border" } else { "commandCenter.inactiveBorder" }))
-            .text_color(if active { self.color("commandCenter.foreground") } else { foreground })
-            .hover(|center| center.bg(self.color("commandCenter.activeBackground")).border_color(self.color("commandCenter.activeBorder")).text_color(self.color("commandCenter.activeForeground")))
+            .rounded(crate::custom_ui_tokens::pill_radius())
+            .bg(crate::custom_ui_tokens::title_pill_background())
+            .border_color(crate::custom_ui_tokens::title_pill_border())
+            .shadow(crate::custom_ui_tokens::title_pill_shadow())
+            .text_color(crate::custom_ui_tokens::active_pill_text())
+            .hover(|center| {
+                center
+                    .bg(crate::custom_ui_tokens::settings_button_hover_background())
+                    .border_color(crate::custom_ui_tokens::lavender_accent())
+                    .shadow(crate::custom_ui_tokens::active_tab_shadow())
+            })
             .text_size(px(12.))
             // `.command-center-center.multiple`: 12px padding on each side, outside the 38vw; compact mode's toolbars
             // share the width (`flex: 1`) around commandCenterControl.ts's `circleSmallFilled` spacer.
@@ -1703,96 +1708,22 @@ impl Workbench {
         if host::is_always_on_top(window) {
             layout_actions.insert(0, ("pinned", "Turn Off Always on Top", "workbench.action.disableWindowAlwaysOnTop"));
         }
-        // titlebarPart.ts `createActionToolBar`: the editor, layout and global actions are one toolbar, one tab stop.
+        let _ = (viewport_width, disabled, editor_actions, layout_control_enabled, layout_actions, editor_action_items, global_context);
+        // CUSTOM_UI: keep right slot minimal with a single lavender Settings gear next to Windows window controls.
         let mut actions = Vec::new();
         let global_context = (!compact).then(|| context.get_or_init(|| self.key_context(window)));
-        // titlebarPart.ts: `MenuId.TitleBar`'s `0_leading` group and a separator lead the toolbar, but in a compact window.
-        if let Some(context) = global_context {
-            let leading = self.title_bar_global_buttons(TITLE_BAR_LEADING_GROUP, foreground, context, cx);
-            if !leading.is_empty() {
-                actions.extend(leading.into_iter().map(|(id, button)| title_item(actions_bar, &id, button, cx)));
-                actions.push(div().w(px(1.)).h(px(16.)).my(px(3.)).mx(px(4.)).bg(disabled).into_any_element());
-            }
-        }
-        // titlebarPart.ts: a compact editor window shows `MenuId.CompactWindowEditorTitle` (a diff's Previous and
-        // Next Change).
-        if compact {
-            for (key, (_, action)) in self.diff_title_actions(cx).into_iter().filter(|(order, _)| *order < 12.).enumerate() {
-                actions.push(title_item(actions_bar, &key.to_string(), action, cx));
-            }
-        }
-        if let Some(state) = editor_window.filter(|_| layout_control_enabled) {
-            for (command, action) in self.editor_window_title_actions(state, foreground, cx) {
-                actions.push(title_item(actions_bar, command, action, cx));
-            }
-        }
-        actions.extend(editor_action_items);
-        // namedLayouts.contribution.ts: while named layouts are enabled the layout control is one button, whose menu
-        // (`NamedLayoutsMenu`) lists the layouts, in place of the toggles and Customize Layout...; Turn Off Always on
-        // Top stays ahead of it.
-        let named_layouts_control = layout_control_enabled && self.named_layouts_control();
-        if named_layouts_control {
-            layout_actions.retain(|(_, _, command)| *command == "workbench.action.disableWindowAlwaysOnTop");
-        }
-        if !auxiliary && layout_control_enabled {
-            for (name, title, command) in layout_actions.into_iter().filter(|(_, _, command)| !editor_actions || *command != "workbench.action.customizeLayout") {
-                let action = self.icon(name, 22., 16., foreground)
-                    .id(command)
-                    .debug_selector(move || command.to_owned())
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |workbench, _, window, cx| drop(workbench.execute_command(command, Vec::new(), window, cx))))
-                    .child(self.action_hover(title, command, HoverOptions::instant()));
-                actions.push(title_item(actions_bar, command, action, cx));
-            }
-            if named_layouts_control {
-                // `SubmenuEntryActionViewItem`: a left mouse down opens the menu under the button, as Enter and Space do.
-                let title = self.layout_control_title();
-                let control = self.icon("layout", 22., 16., foreground)
-                    .id("named-layouts-control")
-                    .debug_selector(|| "named-layouts-control".to_owned())
-                    .cursor_pointer()
-                    .child(output_view::bounds_tracker(self.named_layouts.control_bounds.clone()))
-                    .child(self.hover_target("named-layouts-control", HoverContent::Text(title), HoverOptions::instant()))
-                    .on_mouse_down(MouseButton::Left, cx.listener(|workbench, _, window, cx| workbench.show_named_layouts_menu(window, cx)))
-                    .on_click(cx.listener(|workbench, event: &ClickEvent, window, cx| {
-                        if event.is_keyboard() {
-                            workbench.show_named_layouts_menu(window, cx);
-                        }
-                    }));
-                actions.push(title_item(actions_bar, "named-layouts-control", control, cx));
-            }
-        }
-        // titlebarPart.ts: the global actions (`MenuId.TitleBar`, the bell) come after the layout controls.
-        if let Some(context) = global_context {
-            let global = self.title_bar_global_buttons("navigation", foreground, context, cx);
-            actions.extend(global.into_iter().map(|(id, button)| title_item(actions_bar, &id, button, cx)));
-        }
-        // titlebarPart.ts: with the activity bar on top or bottom, its global Manage action moves to the title bar.
-        // globalCompositeBar.ts `SimpleGlobalActivityActionViewItem`: a left mouse down opens MenuId.GlobalActivity below it.
-        if !auxiliary && self.compact_activity_bar_location().is_some() {
-            let show_manage_menu = |workbench: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-                let context = workbench.key_context(window);
-                let actions = crate::menus::menu_actions(&workbench.menus, MenuId::GlobalActivity, &context);
-                workbench.show_context_menu_actions(actions, &context, workbench.manage_bounds.get(), Vec::new(), window, cx);
-            };
-            let manage = self.icon("settings-gear", 22., 16., foreground)
-                .id("manage-title")
+        if !auxiliary {
+            let gear = self
+                .icon("settings-gear", 26., 16., crate::custom_ui_tokens::lavender_accent())
+                .id("custom-ui-settings-gear")
+                .rounded(crate::custom_ui_tokens::pill_radius())
                 .cursor_pointer()
-                .child(output_view::bounds_tracker(self.manage_bounds.clone()))
-                .child(self.hover_target("manage-title", HoverContent::Text(crate::nls::localize_key(Some("vs/workbench/browser/parts/titlebar/titlebarActions#manage"), "Manage").into_owned()), HoverOptions::instant()))
-                .on_mouse_down(MouseButton::Left, cx.listener(move |workbench, _, window, cx| show_manage_menu(workbench, window, cx)))
-                .on_click(cx.listener(move |workbench, event: &ClickEvent, window, cx| {
-                    if event.is_keyboard() {
-                        show_manage_menu(workbench, window, cx);
-                    }
+                .hover(|button| button.bg(crate::custom_ui_tokens::settings_button_hover_background()))
+                .child(self.hover_target("custom-ui-settings-gear", HoverContent::Text("Open Settings".into()), HoverOptions::instant()))
+                .on_click(cx.listener(|workbench, _, window, cx| {
+                    drop(workbench.execute_command("workbench.action.openSettings", Vec::new(), window, cx));
                 }));
-            actions.push(title_item(actions_bar, "manage", manage, cx));
-        }
-        // The toolbar's overflow ends it: the editor actions' secondary ones, Customize Layout and the other global groups.
-        let global_overflow = global_context.is_some_and(|context| !self.title_bar_global_secondary_actions(context).is_empty());
-        if editor_actions && (layout_control_enabled && !named_layouts_control || self.editors.active_index().is_some()) || global_overflow {
-            let more = self.editor_title_more_button(foreground, true, cx);
-            actions.push(title_item(actions_bar, "more", more, cx));
+            actions.push(title_item(actions_bar, "settings", gear, cx));
         }
         let right = div()
             .flex_grow(1.)
@@ -1917,13 +1848,10 @@ impl Workbench {
 
     /// windowTitle.ts `getCommandCenterLabel` with commandCenterControl.ts `showFileName: showTabs === 'none'`: the
     /// active editor's short title, dirty marked, else the workspace name, else "Search", after the title decorations.
+    // CUSTOM_UI: show only the active workspace folder name inside the centered title pill.
     fn command_center_label(&self) -> String {
-        let file_name = self.title_editor().filter(|_| self.editor_show_tabs() == "none").map(|editor| {
-            let dirty = if self.editor_shows_dirty(editor) { "\u{25cf} " } else { "" };
-            format!("{dirty}{}", self.editor_name(editor))
-        });
-        let label = file_name.or_else(|| self.workspace().map(Workspace::label)).filter(|label| !label.is_empty());
-        self.title_decorated(label.unwrap_or_else(|| crate::nls::localize_key(Some("vs/workbench/browser/parts/titlebar/windowTitle#commandCenterLabel.search"), "Search").into_owned()))
+        let label = self.workspace().map(Workspace::label).filter(|label| !label.is_empty());
+        self.title_decorated(label.unwrap_or_else(|| "RSCode".into()))
     }
 
     /// commandCenterControl.ts `getTooltip`; its submenu has no keybinding, so "Search {0} \u{2014} {1}".
@@ -2148,6 +2076,7 @@ impl Workbench {
             true => (self.color("list.activeSelectionBackground"), self.theme.color("list.activeSelectionForeground")),
             false => (self.color("list.inactiveSelectionBackground"), self.theme.color("list.inactiveSelectionForeground")),
         };
+        let _ = (selection, selection_foreground);
         // `.context-menu-visible .monaco-list.last-focused`: the tree's context menu keeps the focused row outlined.
         let outlined = tree_focused || self.context_menu.as_ref().is_some_and(|menu| menu.focus_to_return.as_ref() == Some(&self.explorer.focus));
         let focus_outline = self.theme.color("list.focusOutline").or(self.theme.color("focusBorder")).filter(|_| outlined);
@@ -2301,11 +2230,26 @@ impl Workbench {
                 // edited needs `.explorer-folders-view` twice in the ancestry, which the reference DOM never has.
                 .children(row_guides)
                 .when(is_cut, |row| row.opacity(0.5))
+                // CUSTOM_UI: detached rounded lavender pill with 3px left-edge pale-lavender accent strip.
                 .when(is_selected, |row| {
-                    // Dashed: GPUI has no dotted border.
-                    // An overlay, since a border on the row would push its content 1px like a CSS border, not an outline.
-                    let outline = selection_outline.filter(|_| !is_edited).map(|color| div().absolute().inset_0().rounded(px(4.)).border_1().border_dashed().border_color(color));
-                    row.relative().bg(selection).when_some(selection_foreground, |row, color| row.text_color(color)).children(outline)
+                    let accent = div()
+                        .absolute()
+                        .left_0()
+                        .top(px(1.))
+                        .bottom(px(1.))
+                        .w(crate::custom_ui_tokens::active_row_accent_width())
+                        .rounded_l(crate::custom_ui_tokens::pill_radius())
+                        .bg(crate::custom_ui_tokens::active_row_accent());
+                    let outline = selection_outline.filter(|_| !is_edited).map(|color| div().absolute().inset_0().rounded(crate::custom_ui_tokens::pill_radius()).border_1().border_dashed().border_color(color));
+                    row.relative()
+                        .rounded(crate::custom_ui_tokens::pill_radius())
+                        .bg(crate::custom_ui_tokens::active_row_background())
+                        .border_1()
+                        .border_color(crate::custom_ui_tokens::active_row_border())
+                        .shadow(crate::custom_ui_tokens::active_row_shadow())
+                        .text_color(crate::custom_ui_tokens::active_pill_text())
+                        .child(accent)
+                        .children(outline)
                 })
                 .when(is_drop_target, |row| row.bg(drop_background))
                 .when_some(drop_line(index, &path).filter(|_| !sticky).zip(between_color), |row, (top, color)| {
@@ -2454,7 +2398,8 @@ impl Workbench {
             // label and actions (part.css), so nothing in the title moves when a theme defines it.
             .when_some(self.theme.color("sideBarTitle.border"), |title, border| title.child(div().absolute().left_0().right_0().bottom_0().h(px(1.)).bg(border)))
             // part.css `.title-label h2`: ellipsis where `.title-actions` (8px padding-left) takes the room.
-            .child(div().debug_selector(|| "side-bar-title-label".into()).self_start().min_w_0().when(has_start_debug, |label| label.flex_grow(1.).flex_basis(px(0.))).truncate().pl(px(8.)).line_height(px(32.)).text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(self.foreground_or("sideBarTitle.foreground")).child(name))
+            // CUSTOM_UI: bold uppercase light-lavender root project title.
+            .child(div().debug_selector(|| "side-bar-title-label".into()).self_start().min_w_0().when(has_start_debug, |label| label.flex_grow(1.).flex_basis(px(0.))).truncate().pl(px(8.)).line_height(px(32.)).text_size(px(12.)).font_weight(FontWeight::BOLD).text_color(crate::custom_ui_tokens::root_title_lavender()).child(name.to_uppercase()))
     }
 
     /// modernUI fontRamp.css: view, part and panel tab headers capitalize their words, all caps with

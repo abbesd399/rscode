@@ -88,9 +88,11 @@ impl Workbench {
         let hover = HoverOptions::composite_bar(if footer { HoverPosition::Above } else { HoverPosition::Below });
         let unpinned = self.unpinned_containers(Part::SideBar);
         let active_id = self.active_bar_composite(Part::SideBar);
+        // CUSTOM_UI: show only Explorer and Extensions icons in the right sidebar top header.
         let containers: Vec<(&'static str, &'static str)> = self
             .activity_bar_containers()
             .into_iter()
+            .filter(|(command, _)| matches!(*command, "workbench.view.explorer" | "workbench.view.extensions") || Some(*command) == active_id)
             .filter(|(command, _)| !unpinned.iter().any(|id| id == command) || Some(*command) == active_id)
             .collect();
         let strip_width = self.compact_activity_bar.strip_bounds.get().size.width;
@@ -110,7 +112,7 @@ impl Workbench {
                 let &(_, title) = containers.iter().find(|(id, _)| *id == command)?;
                 let view = self.compact_activity_view(command);
                 let active = view == self.side_bar_view;
-                let color = if active { self.color("activityBarTop.foreground") } else { self.color("activityBarTop.inactiveForeground") };
+                let color = if active { crate::custom_ui_tokens::lavender_accent() } else { self.color("activityBarTop.inactiveForeground") };
                 let hover_color = if active { color } else { self.foreground_or("modernTab.hoverForeground") };
                 let tab = div()
                     .id(command)
