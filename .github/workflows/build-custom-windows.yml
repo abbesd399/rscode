@@ -26,7 +26,6 @@ jobs:
         run: |
           $paths = @(
             'C:\Android',
-            'C:\ProgramData\Microsoft\VisualStudio\Packages',
             'C:\ghcup',
             'C:\hostedtoolcache\windows\CodeQL',
             'C:\SeleniumWebDrivers',
@@ -44,6 +43,9 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Configure MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Run RSCode setup (Node, Bun, Rust, Zig 0.17.1, upstream VS Code, exthost)
         uses: ./.github/actions/setup
