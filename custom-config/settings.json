@@ -14,6 +14,8 @@
     "breadcrumbs.enabled": false,
     "breadcrumbs.symbolPath": "off",
 
+    "workbench.colorTheme": "React Theme",
+    "workbench.iconTheme": "material-icon-theme",
     "workbench.experimental.modernUI": false,
     "workbench.secondarySideBar.defaultVisibility": "hidden",
     "workbench.layoutControl.enabled": false,
@@ -73,15 +75,15 @@
 
     "code-runner.runInTerminal": true,
     "code-runner.saveFileBeforeRun": true,
-    "code-runner.clearPreviousOutput": true,
+    "code-runner.clearPreviousOutput": false,
     "code-runner.ignoreSelection": true,
     "code-runner.preserveFocus": false,
     "code-runner.showRunIconInEditorTitleMenu": true,
     "code-runner.showStopIconInEditorTitleMenu": false,
     "code-runner.executorMap": {
-        "cpp": "cd $dir && g++ $fileName -o $fileNameWithoutExt && .\\$fileNameWithoutExt",
-        "c": "cd $dir && gcc $fileName -o $fileNameWithoutExt && .\\$fileNameWithoutExt",
-        "java": "cd $dir && javac -encoding UTF-8 $fileName && java -Dfile.encoding=UTF-8 $fileNameWithoutExt"
+        "cpp": "cd $dir ; if ($?) { g++ \"$fileName\" -o \"$fileNameWithoutExt\" } ; if ($?) { .\\\"$fileNameWithoutExt\" }",
+        "c": "cd $dir ; if ($?) { gcc \"$fileName\" -o \"$fileNameWithoutExt\" } ; if ($?) { .\\\"$fileNameWithoutExt\" }",
+        "java": "cd $dir ; if ($?) { javac -encoding UTF-8 \"$fileName\" } ; if ($?) { java -Dfile.encoding=UTF-8 \"$fileNameWithoutExt\" }"
     },
 
     "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
@@ -269,7 +271,7 @@
             "string": "#a6e3a1",
             "comment": {
                 "foreground": "#7f849c",
-                "fontStyle": ""
+                "fontStyle": "italic"
             }
         }
     },
@@ -279,14 +281,22 @@
             {
                 "scope": [
                     "comment",
+                    "comment.block",
+                    "comment.line"
+                ],
+                "settings": {
+                    "foreground": "#7f849c",
+                    "fontStyle": "italic"
+                }
+            },
+            {
+                "scope": [
                     "keyword",
                     "variable.language",
                     "entity.other.attribute-name",
                     "keyword.control",
                     "storage.type",
-                    "storage.modifier",
-                    "comment.block",
-                    "comment.line"
+                    "storage.modifier"
                 ],
                 "settings": { "fontStyle": "" }
             },
