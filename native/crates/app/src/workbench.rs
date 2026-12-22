@@ -2365,10 +2365,15 @@ impl Workbench {
 
     /// The Explorer's `ViewPaneContainer`: Open Editors while shown, the folder's or the empty window's view, Outline
     /// and Timeline, the ones still in it (`layout_view_panes` leaves out the moved ones).
-    // CUSTOM_UI: hide Outline and Timeline panes from the right Explorer sidebar by default.
+    // CUSTOM_UI: render only the root folder title and file tree in the right Explorer sidebar (no Outline, Timeline, EXPLORER header, or ... menu).
     fn explorer_view_container(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let panes = vec![self.folder_view_pane(window, cx)];
-        self.view_pane_container(view_panes::PaneContainer::Explorer, "Explorer", panes, window, cx)
+        let pane = self.folder_view_pane(window, cx);
+        let root_title = self.side_bar_title_shared(self.view_header_text(&pane.title, true), false);
+        let body = div().id(pane.id).relative().flex_1().min_h_0().flex().flex_col().child(pane.body);
+        self.side_bar_frame()
+            .text_color(self.foreground_or("sideBar.foreground"))
+            .child(root_title)
+            .child(self.with_pane_drop(body, view_panes::PaneContainer::Explorer, pane.id, false, cx))
     }
 
     fn side_bar_frame(&self) -> Div {

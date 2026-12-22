@@ -604,7 +604,10 @@ impl Workbench {
         if view.is_some_and(|view| view.webview) {
             return self.webview_view_pane(id, name, window, cx);
         }
-        let focus = self.tree_views.focus[id].clone();
+        // CUSTOM_UI: avoid panicking if a tree view id has no registered focus handle yet.
+        let Some(focus) = self.tree_views.focus.get(id).cloned() else {
+            return super::view_panes::ViewPane { id, title: name, description: None, actions: None, draws_more: false, show_actions: false, body: div().into_any_element() };
+        };
         let empty = CustomTree::default();
         let tree = self.tree_views.trees.get(id).unwrap_or(&empty);
         let title = tree.title.clone().unwrap_or(name);
