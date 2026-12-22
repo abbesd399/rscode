@@ -473,13 +473,12 @@ impl Workbench {
             return interactive.then(|| widget.into_any_element());
         }
         // CUSTOM_UI: smooth fade + subtle vertical slide-in with a soft dark translucent backdrop scrim.
-        let ease = gpui::ease_out_quint();
         let animated = if interactive {
-            widget.with_animation(("quick-input-open", self.quick_inputs.opened), Animation::new(Duration::from_millis(180)).with_easing(ease), |widget, delta| {
+            widget.with_animation(("quick-input-open", self.quick_inputs.opened), Animation::new(Duration::from_millis(180)).with_easing(gpui::ease_out_quint()), |widget, delta| {
                 widget.opacity(delta).mt(px((1. - delta) * -10.))
             }).into_any_element()
         } else {
-            widget.with_animation(("quick-input-close", self.quick_inputs.opened), Animation::new(Duration::from_millis(140)).with_easing(ease), |widget, delta| {
+            widget.with_animation(("quick-input-close", self.quick_inputs.opened), Animation::new(Duration::from_millis(140)).with_easing(gpui::ease_out_quint()), |widget, delta| {
                 widget.opacity(1. - delta)
             }).into_any_element()
         };
@@ -491,7 +490,7 @@ impl Workbench {
                     .absolute()
                     .inset_0()
                     .bg(gpui::rgba(0x0a0b107a))
-                    .with_animation(("quick-input-scrim", self.quick_inputs.opened), Animation::new(Duration::from_millis(160)).with_easing(ease), |scrim, delta| {
+                    .with_animation(("quick-input-scrim", self.quick_inputs.opened), Animation::new(Duration::from_millis(160)).with_easing(gpui::ease_out_quint()), move |scrim, delta| {
                         scrim.opacity(if interactive { delta } else { 1. - delta })
                     }),
             )

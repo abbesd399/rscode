@@ -346,7 +346,7 @@ impl Workbench {
                     drop(workbench.execute_command("workbench.action.tasks.runTask", Vec::new(), window, cx));
                     return;
                 }
-                if let Some(editor) = workbench.editors.active() {
+                let command_text = workbench.editors.active().and_then(|editor| {
                     let doc = editor.document();
                     let ext = doc.path.extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase());
                     if doc.scheme == "file" && matches!(ext.as_deref(), Some("cpp" | "cc" | "cxx" | "c")) {
@@ -354,21 +354,25 @@ impl Workbench {
                         let dir = doc.path.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
                         let file_name = doc.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                         let stem = doc.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                        let command_text = format!(
+                        Some(format!(
                             "cd \"{dir}\" ; if ($?) {{ {compiler} \"{file_name}\" -o \"{stem}\" }} ; if ($?) {{ .\\\"{stem}\" }}\r"
-                        );
-                        drop(workbench.execute_command("workbench.action.files.save", Vec::new(), window, cx));
-                        drop(workbench.execute_command("workbench.action.terminal.focus", Vec::new(), window, cx));
-                        cx.defer_in(window, move |workbench, window, cx| {
-                            drop(workbench.execute_command(
-                                "workbench.action.terminal.sendSequence",
-                                vec![serde_json::json!({ "text": command_text })],
-                                window,
-                                cx,
-                            ));
-                        });
-                        return;
+                        ))
+                    } else {
+                        None
                     }
+                });
+                if let Some(command_text) = command_text {
+                    drop(workbench.execute_command("workbench.action.files.save", Vec::new(), window, cx));
+                    drop(workbench.execute_command("workbench.action.terminal.focus", Vec::new(), window, cx));
+                    cx.defer_in(window, move |workbench, window, cx| {
+                        drop(workbench.execute_command(
+                            "workbench.action.terminal.sendSequence",
+                            vec![serde_json::json!({ "text": command_text })],
+                            window,
+                            cx,
+                        ));
+                    });
+                    return;
                 }
                 drop(workbench.execute_command("workbench.action.files.save", Vec::new(), window, cx));
                 drop(workbench.execute_command("code-runner.run", Vec::new(), window, cx));
