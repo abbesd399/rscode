@@ -341,8 +341,37 @@ impl Workbench {
                     .shadow(crate::custom_ui_tokens::run_button_hover_shadow())
             })
             .on_click(cx.listener(|workbench, event: &gpui::ClickEvent, window, cx| {
-                let command = if event.modifiers().shift { "workbench.action.tasks.runTask" } else { "code-runner.run" };
-                drop(workbench.execute_command(command, Vec::new(), window, cx));
+                // CUSTOM_UI: Shift+Click opens task picker; C/C++ files save, open PowerShell terminal, and compile+run directly; others invoke Code Runner.
+                if event.modifiers().shift {
+                    drop(workbench.execute_command("workbench.action.tasks.runTask", Vec::new(), window, cx));
+                    return;
+                }
+                if let Some(editor) = workbench.editors.active() {
+                    let doc = editor.document();
+                    let ext = doc.path.extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase());
+                    if doc.scheme == "file" && matches!(ext.as_deref(), Some("cpp" | "cc" | "cxx" | "c")) {
+                        let compiler = if matches!(ext.as_deref(), Some("c")) { "gcc" } else { "g++" };
+                        let dir = doc.path.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                        let file_name = doc.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                        let stem = doc.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                        let command_text = format!(
+                            "cd \"{dir}\" ; if ($?) {{ {compiler} \"{file_name}\" -o \"{stem}\" }} ; if ($?) {{ .\\\"{stem}\" }}\r"
+                        );
+                        drop(workbench.execute_command("workbench.action.files.save", Vec::new(), window, cx));
+                        drop(workbench.execute_command("workbench.action.terminal.focus", Vec::new(), window, cx));
+                        cx.defer_in(window, move |workbench, window, cx| {
+                            drop(workbench.execute_command(
+                                "workbench.action.terminal.sendSequence",
+                                vec![serde_json::json!({ "text": command_text })],
+                                window,
+                                cx,
+                            ));
+                        });
+                        return;
+                    }
+                }
+                drop(workbench.execute_command("workbench.action.files.save", Vec::new(), window, cx));
+                drop(workbench.execute_command("code-runner.run", Vec::new(), window, cx));
             }));
         actions.push(self.title_action(bar, "run", run, cx));
         actions

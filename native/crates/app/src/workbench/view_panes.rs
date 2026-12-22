@@ -616,7 +616,8 @@ impl Workbench {
                 pane_title if pane_title == container_title => pane_title.into_owned(),
                 pane_title => format!("{container_title}: {pane_title}"),
             };
-            let more = (!pane.draws_more && self.has_view_toggle(container.key())).then(|| self.container_title_more(container, id, cx));
+            // CUSTOM_UI: hide the "..." overflow button in the Explorer header.
+            let more = (container != PaneContainer::Explorer && !pane.draws_more && self.has_view_toggle(container.key())).then(|| self.container_title_more(container, id, cx));
             // paneviewlet.css: a merged view's progress bar sits 2px above its pane, over the title's bottom.
             // explorerView.ts `PRESERVE_MERGED_WORKSPACE_NAME_CASE_CLASS`: the folder's name keeps its case.
             let title = self.side_bar_title_shared(self.view_header_text(&title, id == FILE_VIEW), false).children(self.scoped_progress_bar(id).map(|bar| bar.bottom_0())).when(id == FILE_VIEW, |title| title.child(self.explorer_title_actions(window, cx))).children(pane.actions.map(|actions| self.action_bar(id, false, div().flex().flex_none().child(actions), cx))).children(more);

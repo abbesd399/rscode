@@ -1850,10 +1850,10 @@ impl Workbench {
 
     /// windowTitle.ts `getCommandCenterLabel` with commandCenterControl.ts `showFileName: showTabs === 'none'`: the
     /// active editor's short title, dirty marked, else the workspace name, else "Search", after the title decorations.
-    // CUSTOM_UI: show only the active workspace folder name inside the centered title pill.
+    // CUSTOM_UI: show only the active workspace folder name, or "Search" when no folder is open.
     fn command_center_label(&self) -> String {
         let label = self.workspace().map(Workspace::label).filter(|label| !label.is_empty());
-        self.title_decorated(label.unwrap_or_else(|| "RSCode".into()))
+        self.title_decorated(label.unwrap_or_else(|| "Search".into()))
     }
 
     /// commandCenterControl.ts `getTooltip`; its submenu has no keybinding, so "Search {0} \u{2014} {1}".
@@ -2365,11 +2365,9 @@ impl Workbench {
 
     /// The Explorer's `ViewPaneContainer`: Open Editors while shown, the folder's or the empty window's view, Outline
     /// and Timeline, the ones still in it (`layout_view_panes` leaves out the moved ones).
+    // CUSTOM_UI: hide Outline and Timeline panes from the right Explorer sidebar by default.
     fn explorer_view_container(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let mut panes = vec![self.folder_view_pane(window, cx), self.outline_view_pane(window, cx), self.timeline_pane(window, cx)];
-        if self.explorer_panes.view.as_ref().is_some_and(|view| view.ids().contains(&view_panes::OPEN_EDITORS_VIEW)) {
-            panes.push(self.open_editors_pane(window, cx));
-        }
+        let panes = vec![self.folder_view_pane(window, cx)];
         self.view_pane_container(view_panes::PaneContainer::Explorer, "Explorer", panes, window, cx)
     }
 
@@ -2412,14 +2410,15 @@ impl Workbench {
 
     /// The letterpress of an empty group, `size` wide (256px, 200px in a part of several groups): the RSCode logo
     /// in place of upstream's, in the fill and opacity of upstream's letterpress-*.svg for the theme kind.
+    // CUSTOM_UI: render embedded art.svg bento-grid tech watermark centered with 3:2 proportions.
     fn watermark(&self, size: f32) -> Div {
+        let width = (size * 2.6).max(520.);
+        let height = width * (600. / 900.);
         let color = match self.theme.kind {
-            ThemeKind::Dark => gpui::black().opacity(0.3),
-            ThemeKind::Light => gpui::black().opacity(0.1),
-            ThemeKind::HighContrastDark => rgb(0x3c3c3c).into(),
-            ThemeKind::HighContrastLight => rgb(0xd9d9d9).into(),
+            ThemeKind::Dark | ThemeKind::HighContrastDark => rgb(0x5d6e7a).into(),
+            ThemeKind::Light | ThemeKind::HighContrastLight => gpui::black().opacity(0.18),
         };
-        div().child(svg().external_path(letterpress_path()).size(px(size)).text_color(color))
+        div().opacity(0.38).child(svg().external_path(letterpress_path()).w(px(width)).h(px(height)).text_color(color))
     }
 
     fn status_bar(&self, window: &Window, cx: &mut Context<Self>) -> Div {

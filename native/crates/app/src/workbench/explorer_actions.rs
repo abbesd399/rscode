@@ -213,29 +213,9 @@ impl Workbench {
 
     /// The folder section's title actions (explorerView.ts `MenuId.ViewTitle`), shown while the pane is hovered or
     /// holds the focus, or always with `workbench.view.alwaysShowHeaderActions` (paneview.css).
-    pub(super) fn explorer_title_actions(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let shown = self.explorer_title_actions_shown(window);
-        let refresh_enabled = !self.folder.as_ref().is_some_and(|tree| tree.is_filtering());
-        let actions = [
-            ("new-file", "New File...", "workbench.files.action.createFileFromExplorer", true),
-            ("new-folder", "New Folder...", "workbench.files.action.createFolderFromExplorer", true),
-            ("refresh", "Refresh Explorer", "workbench.files.action.refreshFilesExplorer", refresh_enabled),
-            ("collapse-all", "Collapse Folders in Explorer", "workbench.files.action.collapseExplorerFolders", true),
-        ];
-        let hover = self.color("toolbar.hoverBackground");
-        // 4px from the header's end, measured against the reference with ui-pair (m12/workspace-folders.json).
-        let mut bar = div().ml_auto().mr(px(4.)).flex().gap(px(4.)).when(!shown && !self.pane_hovered(super::view_panes::PaneContainer::Explorer, super::view_panes::FILE_VIEW, window), |bar| bar.invisible());
-        for (icon, title, command, enabled) in actions {
-            let foreground = if enabled { self.foreground_or("icon.foreground") } else { self.color("disabledForeground") };
-            let action = self.icon(icon, 20., 16., foreground).id(command).rounded(px(4.)).when(enabled, |action| {
-                action.cursor_pointer().hover(|action| action.bg(hover)).on_click(cx.listener(move |workbench, _: &gpui::ClickEvent, window, cx| {
-                    cx.stop_propagation();
-                    workbench.execute_command(command, Vec::new(), window, cx);
-                }))
-            });
-            bar = bar.child(self.action_bar_item(super::view_panes::FILE_VIEW, command, action.child(self.action_hover(title, command, HoverOptions::action_item())), cx));
-        }
-        self.action_bar(super::view_panes::FILE_VIEW, false, bar, cx)
+    // CUSTOM_UI: hide inline New File / New Folder / Refresh / Collapse All icons next to the root folder name.
+    pub(super) fn explorer_title_actions(&self, _window: &Window, _cx: &mut Context<Self>) -> Div {
+        div()
     }
 
     /// Shown without a hover: the focus is in the pane, its header or its actions, or `workbench.view.alwaysShowHeaderActions` is on.

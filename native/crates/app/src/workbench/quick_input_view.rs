@@ -472,13 +472,31 @@ impl Workbench {
         if frosted || self.is_motion_reduced() {
             return interactive.then(|| widget.into_any_element());
         }
-        // GPUI has no element transforms, so the open (250ms) and close (150ms) animations fade without their 0.97/0.99 scale.
-        let ease = |t: f32| 1. - (1. - t).powi(4);
-        let element = if interactive {
-            widget.with_animation(("quick-input-open", self.quick_inputs.opened), Animation::new(Duration::from_millis(250)).with_easing(ease), |widget, delta| widget.opacity(delta)).into_any_element()
+        // CUSTOM_UI: smooth fade + subtle vertical slide-in with a soft dark translucent backdrop scrim.
+        let ease = gpui::ease_out_quint();
+        let animated = if interactive {
+            widget.with_animation(("quick-input-open", self.quick_inputs.opened), Animation::new(Duration::from_millis(180)).with_easing(ease), |widget, delta| {
+                widget.opacity(delta).mt(px((1. - delta) * -10.))
+            }).into_any_element()
         } else {
-            widget.with_animation(("quick-input-close", self.quick_inputs.opened), Animation::new(Duration::from_millis(150)).with_easing(ease), |widget, delta| widget.opacity(1. - delta)).into_any_element()
+            widget.with_animation(("quick-input-close", self.quick_inputs.opened), Animation::new(Duration::from_millis(140)).with_easing(ease), |widget, delta| {
+                widget.opacity(1. - delta)
+            }).into_any_element()
         };
+        let element = div()
+            .absolute()
+            .inset_0()
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(gpui::rgba(0x0a0b107a))
+                    .with_animation(("quick-input-scrim", self.quick_inputs.opened), Animation::new(Duration::from_millis(160)).with_easing(ease), |scrim, delta| {
+                        scrim.opacity(if interactive { delta } else { 1. - delta })
+                    }),
+            )
+            .child(animated)
+            .into_any_element();
         Some(element)
     }
 

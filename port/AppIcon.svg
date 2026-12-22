@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="foldDeep" x1="20" y1="70" x2="210" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5b3cc4"/>
+      <stop offset="100%" stop-color="#6d4aff"/>
+    </linearGradient>
+    <linearGradient id="foldMid" x1="20" y1="190" x2="210" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c5cf0"/>
+      <stop offset="100%" stop-color="#9c82e8"/>
+    </linearGradient>
+    <linearGradient id="spineBright" x1="184" y1="22" x2="234" y2="234" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8b4fe"/>
+      <stop offset="50%" stop-color="#cba6f7"/>
+      <stop offset="100%" stop-color="#9c82e8"/>
+    </linearGradient>
+  </defs>
+  <!-- Back diagonal fold (top-left to bottom-right) -->
+  <path d="M36 90 L182 204 L218 186 L62 66 Q48 56 36 68 L28 76 Q22 82 36 90 Z" fill="url(#foldDeep)"/>
+  <!-- Front diagonal fold (bottom-left to top-right) -->
+  <path d="M36 166 L182 52 L218 70 L62 190 Q48 200 36 188 L28 180 Q22 174 36 166 Z" fill="url(#foldMid)"/>
+  <!-- Right vertical spine -->
+  <path d="M180 28 L224 48 Q236 54 236 68 L236 188 Q236 202 224 208 L180 228 Q170 232 170 220 L170 36 Q170 24 180 28 Z" fill="url(#spineBright)"/>
+  <!-- Inner subtle fold bevel -->
+  <path d="M170 46 L186 38 L186 218 L170 210 Z" fill="#ffffff" fill-opacity="0.16"/>
+</svg>
