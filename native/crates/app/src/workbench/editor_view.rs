@@ -1088,7 +1088,7 @@ impl Workbench {
     /// Without high contrast it is outlined in the tab border, the active one with a top and a bottom stroke inset by its
     /// radius, a hovered inactive one with the hover border along its bottom.
     fn pill_tab_fill(&self, active: bool, colors: crate::theme::EditorTabColors, strokes: crate::theme::EditorTabStrokes, last_pinned_border: Option<Rgba>, top: f32, tab_group: gpui::SharedString) -> Div {
-        // CUSTOM_UI: detached 6px rounded lavender pill for active editor tabs.
+        // CUSTOM_UI: detached 6px rounded lavender pill with glowing top LED accent strip for active editor tabs.
         if active {
             let _ = (colors, strokes, tab_group);
             return div()
@@ -1102,6 +1102,16 @@ impl Workbench {
                 .border_1()
                 .border_color(crate::custom_ui_tokens::active_tab_border())
                 .shadow(crate::custom_ui_tokens::active_tab_shadow())
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left(px(8.))
+                        .right(px(8.))
+                        .h(px(2.))
+                        .rounded_b(px(2.))
+                        .bg(crate::custom_ui_tokens::active_tab_top_led()),
+                )
                 .children(last_pinned_border.map(last_pinned_line));
         }
         let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(crate::custom_ui_tokens::pill_radius()).children(last_pinned_border.map(last_pinned_line));

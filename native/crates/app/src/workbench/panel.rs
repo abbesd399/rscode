@@ -885,7 +885,17 @@ impl Workbench {
                     .bg(crate::custom_ui_tokens::active_tab_background())
                     .border_1()
                     .border_color(crate::custom_ui_tokens::active_tab_border())
-                    .shadow(crate::custom_ui_tokens::active_tab_shadow()),
+                    .shadow(crate::custom_ui_tokens::active_tab_shadow())
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left(px(8.))
+                            .right(px(8.))
+                            .h(px(2.))
+                            .rounded_b(px(2.))
+                            .bg(crate::custom_ui_tokens::active_tab_top_led()),
+                    ),
             )
     }
 

@@ -15,7 +15,7 @@
     "breadcrumbs.symbolPath": "off",
 
     "workbench.colorTheme": "React Theme",
-    "workbench.iconTheme": "material-icon-theme",
+    "workbench.iconTheme": "catppuccin-mocha",
     "workbench.experimental.modernUI": false,
     "workbench.secondarySideBar.defaultVisibility": "hidden",
     "workbench.layoutControl.enabled": false,
