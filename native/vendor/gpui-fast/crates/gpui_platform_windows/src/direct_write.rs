@@ -1511,25 +1511,33 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
             ));
         };
 
+        // CUSTOM_UI: cache the exact IDWriteFontFace3 DirectWrite shaped with instead of re-resolving by
+        // (family, weight, style), which mismatches glyph IDs when an italic run falls back to a regular+oblique
+        // face for scripts (such as Arabic) missing from the true italic .ttf.
         let font_face_key = font_face.cast::<IUnknown>().unwrap().as_raw().addr();
         let font_id = context
             .text_system
             .font_info_cache
             .get(&font_face_key)
             .copied()
-            // in some circumstances, we might be getting served a FontFace that we did not create ourselves
-            // so create a new font from it and cache it accordingly. The usual culprit here seems to be Segoe UI Symbol
             .map_or_else(
                 || {
-                    let font = font_face_to_font(font_face, &self.locale)
-                        .ok_or_else(|| Error::new(DWRITE_E_NOFONT, "Failed to create font"))?;
-                    let font_id = match context.text_system.font_to_font_id.get(&font) {
-                        Some(&font_id) => font_id,
-                        None => context
-                            .text_system
-                            .select_and_cache_font(context.components, &font)
-                            .ok_or_else(|| Error::new(DWRITE_E_NOFONT, "Failed to create font"))?,
-                    };
+                    // SAFETY: `font_face` is a valid IDWriteFontFace3 borrowed from `glyphrun` for this callback.
+                    let font_family_h = unsafe { font_face.GetFamilyNames() }
+                        .ok()
+                        .and_then(|names| get_name(names, &self.locale).ok())
+                        .map_or_else(HSTRING::new, |name| HSTRING::from(name.as_str()));
+                    // SAFETY: `context.components.factory` is a valid IDWriteFactory5.
+                    let features = unsafe { context.components.factory.CreateTypography() }?;
+                    let font_id = FontId(context.text_system.fonts.len());
+                    context.text_system.fonts.push(FontInfo {
+                        font_family_h,
+                        face_info: font_face_info(font_face),
+                        font_face: font_face.clone(),
+                        features,
+                        fallbacks: None,
+                        font_collection: context.text_system.system_font_collection.clone(),
+                    });
                     context
                         .text_system
                         .font_info_cache
@@ -1800,6 +1808,8 @@ pub(crate) fn font_style_to_dwrite(style: FontStyle) -> DWRITE_FONT_STYLE {
     }
 }
 
+// CUSTOM_UI: retained after DrawGlyphRun began caching fallback font faces directly.
+#[allow(dead_code, reason = "retained for easier rebasing with upstream gpui-fast")]
 fn font_style_from_dwrite(value: DWRITE_FONT_STYLE) -> FontStyle {
     match value.0 {
         0 => FontStyle::Normal,
@@ -1813,6 +1823,8 @@ pub(crate) fn font_weight_to_dwrite(weight: FontWeight) -> DWRITE_FONT_WEIGHT {
     DWRITE_FONT_WEIGHT(weight.0 as i32)
 }
 
+// CUSTOM_UI: retained after DrawGlyphRun began caching fallback font faces directly.
+#[allow(dead_code, reason = "retained for easier rebasing with upstream gpui-fast")]
 fn font_weight_from_dwrite(value: DWRITE_FONT_WEIGHT) -> FontWeight {
     FontWeight(value.0 as f32)
 }
@@ -1927,6 +1939,8 @@ fn get_typographic_names_from_collection(
     })
 }
 
+// CUSTOM_UI: retained after DrawGlyphRun began caching fallback font faces directly.
+#[allow(dead_code, reason = "retained for easier rebasing with upstream gpui-fast")]
 fn font_face_to_font(font_face: &IDWriteFontFace3, locale: &HSTRING) -> Option<Font> {
     let localized_family_name = unsafe { font_face.GetFamilyNames().log_err() }?;
     let family_name = get_name(localized_family_name, locale).log_err()?;

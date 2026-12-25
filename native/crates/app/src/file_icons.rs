@@ -156,8 +156,11 @@ impl FileIconTheme {
         // fileIconThemeData.ts: `.monaco-file-icon` shows `iconPath` with the mask's `::before` over it in `currentColor`.
         if let Some(mask) = definition.mask.as_ref().filter(|_| !self.uses_current_color) {
             let top = px((line_height - 16.) / 2.);
-            let image = definition.image.as_ref().map(|image| img(image.clone()).absolute().top(top).left_0().size(px(16.)));
-            let mask = svg().external_path(mask.to_string_lossy().into_owned()).absolute().top(top).left_0().size(px(16.)).text_color(foreground);
+            // CUSTOM_UI: tint Modern Color folder outline masks warm amber-gold (#e2b44c) and skip the redundant grey base image to avoid edge fringe.
+            let is_modern_amber_folder = self.id == "vscode-modern-color-icons" && (id.starts_with("_folder") || id.starts_with("_root_folder"));
+            let image = (!is_modern_amber_folder).then_some(definition.image.as_ref()).flatten().map(|image| img(image.clone()).absolute().top(top).left_0().size(px(16.)));
+            let mask_color = if is_modern_amber_folder { gpui::rgba(0xe2b44cff) } else { foreground };
+            let mask = svg().external_path(mask.to_string_lossy().into_owned()).absolute().top(top).left_0().size(px(16.)).text_color(mask_color);
             return Some(label_box().children(image).child(mask));
         }
         if let Some(image) = definition.image.as_ref().or(definition.mask.as_ref()) {

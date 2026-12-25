@@ -7,6 +7,9 @@ inputs:
   save-rust-cache:
     description: Save the Rust cache on main.
     default: 'true'
+  skip-rust-cache:
+    description: Skip rust-cache inside setup (when the caller manages its own rust-cache step).
+    default: 'false'
   rust-cache-job:
     description: Restore the Rust cache of this job instead of the caller's own.
     default: ''
@@ -101,7 +104,8 @@ runs:
       shell: bash
       run: port/tools/build/fetch-ghostty-zig-packages
     # Saved from main only, as longbridge/gpui-component's CI does: PR caches scoped to their ref would evict main's.
-    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+    - if: inputs.skip-rust-cache != 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
         workspaces: native
         shared-key: ${{ inputs.rust-cache-job }}

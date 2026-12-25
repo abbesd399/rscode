@@ -77,12 +77,22 @@ fn glow_shadow(color_hex: u32, blur: f32) -> Vec<BoxShadow> {
     }]
 }
 
+// CUSTOM_UI: symmetric left/right halves for a center-bright lavender LED strip that fades cleanly at both pill corners (zero blur cost).
 #[inline]
-pub fn active_tab_top_led() -> Background {
+pub fn active_tab_top_led_left() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f728)), 0.),
-        linear_color_stop(Hsla::from(rgba(0xd8b4feff)), 0.5),
+        linear_color_stop(Hsla::from(rgba(0xcba6f700)), 0.),
+        linear_color_stop(Hsla::from(rgba(0xd8b4fecc)), 1.),
+    )
+}
+
+#[inline]
+pub fn active_tab_top_led_right() -> Background {
+    linear_gradient(
+        90.,
+        linear_color_stop(Hsla::from(rgba(0xd8b4fecc)), 0.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f700)), 1.),
     )
 }
 
@@ -112,7 +122,7 @@ pub fn active_tab_background() -> Background {
 
 #[inline]
 pub fn active_tab_border() -> Rgba {
-    rgba(0xcba6f770)
+    rgba(0xcba6f788)
 }
 
 #[inline]

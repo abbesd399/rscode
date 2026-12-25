@@ -273,6 +273,26 @@ pub(super) fn shape_line(
     editor.store_shaped_line(line, text_x);
 }
 
+// CUSTOM_UI: force LTR paragraph base direction on code lines containing RTL text (matches VS Code/Monaco).
+fn with_ltr_base_direction(text: &str, runs: Vec<(Range<usize>, HighlightStyle)>) -> (String, Vec<(Range<usize>, HighlightStyle)>) {
+    if !text.chars().any(is_rtl_char) {
+        return (text.to_string(), runs);
+    }
+    const LRM: char = '\u{200E}';
+    let lrm_len = LRM.len_utf8();
+    let mut prefixed = String::with_capacity(lrm_len + text.len());
+    prefixed.push(LRM);
+    prefixed.push_str(text);
+    let shifted = runs
+        .into_iter()
+        .map(|(range, style)| {
+            let start = if range.start == 0 { 0 } else { range.start + lrm_len };
+            (start..range.end + lrm_len, style)
+        })
+        .collect();
+    (prefixed, shifted)
+}
+
 /// The drawn line of `text` cut at the injected texts' columns; `runs` are by bytes of `expand_tabs(text)`.
 pub(super) fn line_text_pieces(runs: Vec<(Range<usize>, HighlightStyle)>, text: &str, layout: &LineLayout, tab_size: usize, char_width: f32) -> Vec<Div> {
     let (rendered, bytes, runs) = drawn_line(runs, text, layout, tab_size);
@@ -285,8 +305,9 @@ pub(super) fn line_text_pieces(runs: Vec<(Range<usize>, HighlightStyle)>, text: 
         let (start, end) = (byte(start_column), if end_column == usize::MAX { rendered.len() } else { byte(end_column) });
         if start < end || start_column == 0 {
             let piece_runs: Vec<_> = runs.iter().filter(|(range, _)| range.end > start && range.start < end).map(|(range, style)| (range.start.max(start) - start..range.end.min(end) - start, *style)).collect();
+            let (piece_text, piece_runs) = with_ltr_base_direction(&rendered[start..end], piece_runs);
             let left = layout.char_x(start_column) * char_width;
-            pieces.push(div().absolute().top_0().left(px(left)).whitespace_nowrap().child(StyledText::new(rendered[start..end].to_string()).with_highlights(piece_runs)));
+            pieces.push(div().absolute().top_0().left(px(left)).whitespace_nowrap().child(StyledText::new(piece_text).with_highlights(piece_runs)));
         }
         start_column = end_column;
     }

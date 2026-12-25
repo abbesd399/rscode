@@ -890,11 +890,12 @@ impl Workbench {
                         div()
                             .absolute()
                             .top_0()
-                            .left(px(8.))
-                            .right(px(8.))
+                            .left(px(6.))
+                            .right(px(6.))
                             .h(px(2.))
-                            .rounded_b(px(2.))
-                            .bg(crate::custom_ui_tokens::active_tab_top_led()),
+                            .flex()
+                            .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_left()))
+                            .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_right())),
                     ),
             )
     }
