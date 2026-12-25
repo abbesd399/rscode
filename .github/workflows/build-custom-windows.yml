@@ -2,6 +2,14 @@ name: Build Custom RSCode (Windows)
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "exe-only skips upstream pnpm compile/packaging (fast UI rebuild); full builds the standalone zip"
+        type: choice
+        default: exe-only
+        options:
+          - exe-only
+          - full
 
 permissions:
   contents: read
@@ -14,8 +22,11 @@ jobs:
   build-windows:
     name: Build Release rscode.exe (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 90
     env:
+      # Override native/Cargo.toml's fat LTO + codegen-units=1 for custom-ui builds (keeps opt-level=3, cuts build time ~4x+).
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       CARGO_TERM_COLOR: always
@@ -47,12 +58,83 @@ jobs:
       - name: Configure MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Run RSCode setup (Node, Bun, Rust, Zig 0.17.1, upstream VS Code, exthost)
+      - name: Run full RSCode setup (Node, Bun, Rust, Zig 0.17.1, upstream VS Code, exthost)
+        if: inputs.mode == 'full'
         uses: ./.github/actions/setup
         with:
           upstream-mode: full
           build-exthost: 'true'
           save-rust-cache: 'false'
+          skip-rust-cache: 'true'
+
+      - name: Install Rust toolchain (exe-only)
+        if: inputs.mode != 'full'
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Restore Zig 0.17.1 cache (exe-only)
+        if: inputs.mode != 'full'
+        id: zig
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/zig-0.17.1
+          key: zig-0.17.1-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install Zig 0.17.1 (exe-only)
+        if: inputs.mode != 'full'
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.zig.outputs.cache-hit }}
+        run: |
+          echo "$RUNNER_TEMP/zig-0.17.1" >> "$GITHUB_PATH"
+          if [[ $CACHE_HIT == true ]]; then
+            exit 0
+          fi
+          zig=zig-x86_64-windows-0.17.1.zip
+          sha=b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
+          curl -fsSL -o "$RUNNER_TEMP/$zig" "https://ziglang.org/download/0.17.1/$zig"
+          echo "$sha  $RUNNER_TEMP/$zig" | sha256sum -c -
+          7z x -y -bso0 -o"$RUNNER_TEMP" "$RUNNER_TEMP/$zig"
+          mv "$RUNNER_TEMP/${zig%.zip}" "$RUNNER_TEMP/zig-0.17.1"
+
+      - name: Save Zig 0.17.1 cache (exe-only)
+        if: inputs.mode != 'full' && steps.zig.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/zig-0.17.1
+          key: ${{ steps.zig.outputs.cache-primary-key }}
+
+      - name: Restore VS Code 1.151.0 sparse source cache (exe-only)
+        if: inputs.mode != 'full'
+        id: upstream-source
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: upstream
+          key: upstream-1.151.0-source
+
+      - name: Fetch VS Code 1.151.0 sparse source (exe-only)
+        if: inputs.mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --branch 1.151.0 --depth 1 --filter=blob:none --sparse https://github.com/microsoft/vscode upstream
+          git -C upstream sparse-checkout set src/vs
+          rm -rf upstream/.git
+
+      - name: Save VS Code 1.151.0 sparse source cache (exe-only)
+        if: inputs.mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: upstream
+          key: ${{ steps.upstream-source.outputs.cache-primary-key }}
+
+      - name: Cache Rust target for custom-ui fast rebuilds
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native
+          shared-key: custom-ui-win-nolto-cgu16
+          cache-on-failure: true
+          save-if: 'true'
 
       - name: Build release rscode.exe
         # Use pwsh so Git Bash's /usr/bin/link does not shadow MSVC's link.exe.
@@ -63,13 +145,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package standalone Windows archive
+        if: inputs.mode == 'full'
         run: bun port/tools/windows/package-windows
 
-      - name: Upload custom RSCode Windows artifact
+      - name: Upload custom RSCode Windows artifact (exe-only)
+        if: inputs.mode != 'full'
         uses: actions/upload-artifact@v4
         with:
           name: rscode-custom-ui-windows
           if-no-files-found: error
           path: |
+            native/target/release/rscode.exe
+            custom-config/
+
+      - name: Upload custom RSCode Windows artifact (full)
+        if: inputs.mode == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rscode-custom-ui-windows
+          if-no-files-found: error
+          path: |
+            native/target/release/rscode.exe
             native/target/RSCode-*-win32-x64.zip
             custom-config/
