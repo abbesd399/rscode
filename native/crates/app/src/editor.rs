@@ -669,9 +669,9 @@ pub fn is_rtl_char(c: char) -> bool {
     matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF)
 }
 
-// CUSTOM_UI: enable shaped cluster layout for Arabic/RTL lines so DirectWrite BiDi and glyph widths match; pure ASCII keeps the O(n) fast path.
+// CUSTOM_UI: keep RTL/Arabic lines on logical columns until RSCode supports full BiDi cluster layout (prevents garbled glyphs).
 pub fn needs_shaping_text(line: &str) -> bool {
-    !is_basic_ascii_line(line)
+    !is_basic_ascii_line(line) && !line.chars().any(is_rtl_char)
 }
 
 /// The format characters a font draws without an advance: the zero width space, non-joiner and joiner, and the word

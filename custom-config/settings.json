@@ -15,9 +15,7 @@
     "breadcrumbs.symbolPath": "off",
 
     "workbench.colorTheme": "React Theme",
-    "workbench.iconTheme": "material-icon-theme",
-    "material-icon-theme.folders.color": "#e5c07b",
-    "material-icon-theme.folders.theme": "classic",
+    "workbench.iconTheme": "catppuccin-mocha",
     "workbench.tree.renderIndentGuides": "none",
     "explorer.decorations.colors": false,
     "workbench.experimental.modernUI": false,
