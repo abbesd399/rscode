@@ -458,6 +458,11 @@ pub struct Workbench {
     minimap: minimap_view::Minimap,
     code_editors: code_editors::CodeEditors,
     cursor_blink: std::cell::RefCell<editor_view::cursor_blink::CursorBlink>,
+    // CUSTOM_UI: smooth hover transition states for the title bar settings gear and editor Run button.
+    settings_gear_hovered: bool,
+    settings_gear_transition: std::cell::Cell<Option<transition::Transition<1>>>,
+    run_button_hovered: bool,
+    run_button_transition: std::cell::Cell<Option<transition::Transition<1>>>,
     unicode_highlight: unicode_highlight::UnicodeHighlight,
     find_soon: model_events::FindSoon,
     unusual_line_terminators: unusual_line_terminators::UnusualLineTerminators,
@@ -942,6 +947,10 @@ impl Workbench {
             minimap: Default::default(),
             code_editors: Default::default(),
             cursor_blink: Default::default(),
+            settings_gear_hovered: false,
+            settings_gear_transition: Default::default(),
+            run_button_hovered: false,
+            run_button_transition: Default::default(),
             unicode_highlight: Default::default(),
             find_soon: Default::default(),
             unusual_line_terminators: Default::default(),
@@ -1715,12 +1724,44 @@ impl Workbench {
         let mut actions = Vec::new();
         let global_context = (!compact).then(|| context.get_or_init(|| self.key_context(window)));
         if !auxiliary {
+            // CUSTOM_UI: smoothly rotate (65deg), scale, and brighten the Settings gear on hover matching custom-vscode.css.
+            let ([gear_progress], gear_moving) = transition::follow(
+                &self.settings_gear_transition,
+                [if self.settings_gear_hovered { 1. } else { 0. }],
+                std::time::Duration::from_millis(crate::custom_ui_tokens::SETTINGS_GEAR_HOVER_MS),
+                |x| transition::cubic_bezier(0.16, 1., 0.3, 1., x),
+                !self.is_motion_reduced(),
+            );
+            let gear_turns = gear_progress * crate::custom_ui_tokens::SETTINGS_GEAR_HOVER_TURNS;
+            let gear_scale = 1. + gear_progress * (crate::custom_ui_tokens::SETTINGS_GEAR_HOVER_SCALE - 1.);
+            let gear_color = crate::custom_ui_tokens::lerp_rgba(
+                crate::custom_ui_tokens::lavender_accent(),
+                crate::custom_ui_tokens::settings_gear_hover_color(),
+                gear_progress,
+            );
+            let hover_bg = crate::custom_ui_tokens::settings_button_hover_background();
             let gear = self
-                .icon("settings-gear", 26., 16., crate::custom_ui_tokens::lavender_accent())
+                .styled_icon("settings-gear", 26., 16., |icon| {
+                    icon.text_color(gear_color).with_transformation(
+                        gpui::Transformation::rotate(gpui::percentage(gear_turns))
+                            .with_scaling(gpui::size(gear_scale, gear_scale)),
+                    )
+                })
                 .id("custom-ui-settings-gear")
                 .rounded(crate::custom_ui_tokens::pill_radius())
                 .cursor_pointer()
-                .hover(|button| button.bg(crate::custom_ui_tokens::settings_button_hover_background()))
+                .when(gear_progress > 0.01, |button| {
+                    button
+                        .bg(Rgba { a: hover_bg.a * gear_progress, ..hover_bg })
+                        .shadow(crate::custom_ui_tokens::settings_button_hover_shadow_at(gear_progress))
+                })
+                .on_hover(cx.listener(|workbench, hovered: &bool, _, cx| {
+                    if workbench.settings_gear_hovered != *hovered {
+                        workbench.settings_gear_hovered = *hovered;
+                        cx.notify();
+                    }
+                }))
+                .when(gear_moving, |button| button.child(transition::next_frame()))
                 .child(self.hover_target("custom-ui-settings-gear", HoverContent::Text("Open Settings".into()), HoverOptions::instant()))
                 .on_click(cx.listener(|workbench, _, window, cx| {
                     drop(workbench.execute_command("workbench.action.openSettings", Vec::new(), window, cx));

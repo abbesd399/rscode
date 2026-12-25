@@ -6,7 +6,8 @@ use gpui::{App, Context, EntityId, Task, Window};
 
 use super::super::Workbench;
 use crate::editor::{OpenEditor, Selection};
-use crate::workbench::editor_options::CURSOR_BLINKING;
+use crate::workbench::editor_options::{CURSOR_BLINKING, CURSOR_SMOOTH_CARET_ANIMATION};
+use crate::workbench::transition::{Transition, cubic_bezier};
 
 /// viewCursors.ts `BLINK_INTERVAL`.
 const BLINK_INTERVAL: Duration = Duration::from_millis(500);
@@ -21,6 +22,14 @@ enum Style {
     Expand,
 }
 
+// CUSTOM_UI: smooth caret glide state matching CSS transition: left/top 0.08s cubic-bezier(0.16, 1, 0.3, 1).
+#[derive(Default)]
+struct CursorGlide {
+    model_id: Option<u32>,
+    layout: Option<Layout>,
+    positions: std::collections::HashMap<usize, Transition<2>>,
+}
+
 #[derive(Default)]
 pub(in crate::workbench) struct CursorBlink {
     /// The focused editor, its cursors, the style and the layout the blinking started for: a change starts it again,
@@ -33,6 +42,8 @@ pub(in crate::workbench) struct CursorBlink {
     /// The view the cursors drew in last: a toggle redraws it alone (a cached part view or the Workbench).
     view: Option<EntityId>,
     interval: Option<Task<()>>,
+    // CUSTOM_UI: per-cursor smooth glide transitions while typing, deleting, and navigating.
+    glide: CursorGlide,
 }
 
 /// How the cursors draw in a frame: viewCursors.css's `opacity` and `.cursor-expand`'s `scaleY` (about the center).
@@ -121,7 +132,12 @@ impl Workbench {
         // viewCursors.ts `_getCursorBlinking`: a read-only editor's cursor is solid.
         let readonly = self.active_editor_readonly().is_some();
         let Some(style) = style.filter(|_| !self.input_carets_hidden && !readonly) else {
-            *blink = CursorBlink::default();
+            let glide = if !self.input_carets_hidden && !readonly {
+                std::mem::take(&mut blink.glide)
+            } else {
+                CursorGlide::default()
+            };
+            *blink = CursorBlink { glide, ..CursorBlink::default() };
             return Some(SOLID);
         };
         blink.drawn = true;
@@ -141,6 +157,51 @@ impl Workbench {
             window.request_animation_frame();
         }
         Some(animated_look(style, elapsed))
+    }
+
+    // CUSTOM_UI: interpolate caret (left, line-relative top offset) for smooth typing/deleting animation.
+    #[allow(clippy::too_many_arguments, reason = "keeps cursor glide call site direct without wrapper struct")]
+    pub(in crate::workbench) fn smoothed_cursor_position(
+        &self,
+        editor: &OpenEditor,
+        layout: Layout,
+        cursor_index: usize,
+        target_left: f32,
+        target_y: f32,
+        line_height: f32,
+        window: &mut Window,
+    ) -> (f32, f32) {
+        let smooth = self.editor_option(editor, &CURSOR_SMOOTH_CARET_ANIMATION);
+        let animate = !self.is_motion_reduced() && (smooth == "on" || smooth == "explicit");
+        let mut blink = self.cursor_blink.borrow_mut();
+        if !animate {
+            blink.glide.positions.clear();
+            return (target_left, 0.);
+        }
+        if blink.glide.model_id != Some(editor.model_id) || blink.glide.layout != Some(layout) {
+            blink.glide.model_id = Some(editor.model_id);
+            blink.glide.layout = Some(layout);
+            blink.glide.positions.clear();
+        }
+        blink.glide.positions.retain(|&index, _| index < editor.selections.len());
+        let now = Instant::now();
+        let duration = Duration::from_millis(crate::custom_ui_tokens::CURSOR_GLIDE_MS);
+        let target = [target_left, target_y];
+        let transition = blink
+            .glide
+            .positions
+            .entry(cursor_index)
+            .or_insert_with(|| Transition::new(target, duration, ease_out_expo, now));
+        if (transition.target()[1] - target_y).abs() > line_height * 4. {
+            *transition = Transition::new(target, duration, ease_out_expo, now);
+        } else {
+            transition.set(target, now, true);
+        }
+        let [draw_left, draw_y] = transition.value(now);
+        if transition.moving(now) {
+            window.request_animation_frame();
+        }
+        (draw_left, (draw_y - target_y).clamp(-line_height, line_height))
     }
 
     /// viewCursors.ts `onFocusChanged` for a window (de)activation, which blurs or focuses the textarea upstream: the
@@ -209,6 +270,11 @@ fn animated_look(style: Style, elapsed: Duration) -> CursorLook {
         Style::Expand => CursorLook { opacity: 1., scale_y: value },
         _ => CursorLook { opacity: value, scale_y: 1. },
     }
+}
+
+/// CSS `cubic-bezier(0.16, 1, 0.3, 1)` used by the user's custom VS Code caret transition.
+fn ease_out_expo(x: f32) -> f32 {
+    cubic_bezier(0.16, 1., 0.3, 1., x)
 }
 
 /// CSS `ease-in-out`, cubic-bezier(0.42, 0, 0.58, 1): the curve's x solved by bisection, then its y.

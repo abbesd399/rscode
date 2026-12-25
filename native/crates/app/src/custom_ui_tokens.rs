@@ -22,8 +22,22 @@ pub const INACTIVE_MUTED_TEXT_HEX: u32 = 0x8b8fa8ff;
 
 /// Mint-green foreground color for the top-right hollow Run button (`#7ee787`).
 pub const RUN_MINT_GREEN_HEX: u32 = 0x7ee787ff;
-/// Brightened mint-green hover foreground color (`#b7f0b1`).
-pub const RUN_MINT_GREEN_HOVER_HEX: u32 = 0xb7f0b1ff;
+/// Brightened mint-green hover foreground color (`#d8fce0`).
+pub const RUN_MINT_GREEN_HOVER_HEX: u32 = 0xd8fce0ff;
+/// Scale factor applied to the active editor line number.
+pub const ACTIVE_LINE_NUMBER_SCALE: f32 = 1.12;
+/// Smooth caret glide duration (ms) matching `custom-vscode.css` `0.08s`.
+pub const CURSOR_GLIDE_MS: u64 = 80;
+/// Settings gear hover rotation/scale transition duration (ms) matching `custom-vscode.css` `0.35s`.
+pub const SETTINGS_GEAR_HOVER_MS: u64 = 350;
+/// Settings gear clockwise hover rotation in full turns (`65deg`).
+pub const SETTINGS_GEAR_HOVER_TURNS: f32 = 65.0 / 360.0;
+/// Settings gear hover scale factor.
+pub const SETTINGS_GEAR_HOVER_SCALE: f32 = 1.12;
+/// Run button hover glow/scale transition duration (ms).
+pub const RUN_BUTTON_HOVER_MS: u64 = 180;
+/// Run button hover scale factor.
+pub const RUN_BUTTON_HOVER_SCALE: f32 = 1.12;
 /// Icon size (px) of the hollow Run play glyph.
 pub const RUN_BUTTON_ICON_PX: f32 = 18.0;
 /// Comfortable hit target width and height (px) for the top-right Run button.
@@ -67,9 +81,9 @@ pub fn inactive_muted_text() -> Rgba {
 
 // CUSTOM_UI: single-pass lightweight shadow (keeps scrolling & hover buttery smooth on integrated GPUs), O(1).
 #[inline]
-fn glow_shadow(color_hex: u32, blur: f32) -> Vec<BoxShadow> {
+fn glow_shadow_rgba(color: Rgba, blur: f32) -> Vec<BoxShadow> {
     vec![BoxShadow {
-        color: Hsla::from(rgba(color_hex)),
+        color: Hsla::from(color),
         offset: point(px(0.), px(0.)),
         blur_radius: px(blur),
         spread_radius: px(0.),
@@ -77,13 +91,30 @@ fn glow_shadow(color_hex: u32, blur: f32) -> Vec<BoxShadow> {
     }]
 }
 
-// CUSTOM_UI: symmetric left/right halves for a center-bright lavender LED strip that fades cleanly at both pill corners (zero blur cost).
+#[inline]
+fn glow_shadow(color_hex: u32, blur: f32) -> Vec<BoxShadow> {
+    glow_shadow_rgba(rgba(color_hex), blur)
+}
+
+// CUSTOM_UI: linear RGBA interpolation for smooth hover color transitions.
+#[inline]
+pub fn lerp_rgba(from: Rgba, to: Rgba, t: f32) -> Rgba {
+    let t = t.clamp(0., 1.);
+    Rgba {
+        r: from.r + (to.r - from.r) * t,
+        g: from.g + (to.g - from.g) * t,
+        b: from.b + (to.b - from.b) * t,
+        a: from.a + (to.a - from.a) * t,
+    }
+}
+
+// CUSTOM_UI: symmetric left/right halves for a center-bright lavender-pink LED strip that fades cleanly at both pill corners.
 #[inline]
 pub fn active_tab_top_led_left() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f700)), 0.),
-        linear_color_stop(Hsla::from(rgba(0xd8b4fecc)), 1.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f730)), 0.),
+        linear_color_stop(Hsla::from(rgba(0xf5c2e7ff)), 1.),
     )
 }
 
@@ -91,8 +122,8 @@ pub fn active_tab_top_led_left() -> Background {
 pub fn active_tab_top_led_right() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xd8b4fecc)), 0.),
-        linear_color_stop(Hsla::from(rgba(0xcba6f700)), 1.),
+        linear_color_stop(Hsla::from(rgba(0xf5c2e7ff)), 0.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f730)), 1.),
     )
 }
 
@@ -111,23 +142,34 @@ pub fn title_pill_shadow() -> Vec<BoxShadow> {
     glow_shadow(0xcba6f71e, 4.)
 }
 
+// CUSTOM_UI: strong top-to-bottom (180deg) purple gradient so wide active tabs stay vividly lavender across their full width.
 #[inline]
 pub fn active_tab_background() -> Background {
     linear_gradient(
-        90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f72c)), 0.),
-        linear_color_stop(Hsla::from(rgba(0x282c34e6)), 1.),
+        180.,
+        linear_color_stop(Hsla::from(rgba(0xcba6f766)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x3b2a5ee8)), 1.),
     )
 }
 
 #[inline]
 pub fn active_tab_border() -> Rgba {
-    rgba(0xcba6f788)
+    rgba(0xcba6f7dc)
 }
 
 #[inline]
 pub fn active_tab_shadow() -> Vec<BoxShadow> {
-    glow_shadow(0xcba6f728, 5.)
+    glow_shadow(0xcba6f766, 8.)
+}
+
+#[inline]
+pub fn inactive_tab_hover_background() -> Rgba {
+    rgba(0xcba6f724)
+}
+
+#[inline]
+pub fn inactive_tab_hover_border() -> Rgba {
+    rgba(0xcba6f755)
 }
 
 #[inline]
@@ -154,12 +196,71 @@ pub fn active_row_accent() -> Rgba {
     rgba(0xd8b4feff)
 }
 
+// CUSTOM_UI: active line number glow & soft horizontal active-line gradient matching custom-vscode.css.
+#[inline]
+pub fn active_line_number_color() -> Rgba {
+    rgba(0xe2ccffff)
+}
+
+#[inline]
+pub fn active_line_number_glow_background() -> Rgba {
+    rgba(0xcba6f726)
+}
+
+#[inline]
+pub fn active_line_number_shadow() -> Vec<BoxShadow> {
+    glow_shadow(0xcba6f78c, 6.)
+}
+
+#[inline]
+pub fn active_line_gradient() -> Background {
+    linear_gradient(
+        90.,
+        linear_color_stop(Hsla::from(rgba(0xcba6f71e)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x89b4fa06)), 1.),
+    )
+}
+
+// CUSTOM_UI: glowing lavender-to-blue gradient caret matching custom-vscode.css.
+#[inline]
+pub fn cursor_gradient() -> Background {
+    linear_gradient(
+        180.,
+        linear_color_stop(Hsla::from(rgba(0xcba6f7ff)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x89b4faff)), 1.),
+    )
+}
+
+#[inline]
+pub fn cursor_glow_shadow() -> Vec<BoxShadow> {
+    glow_shadow(0xcba6f7d0, 7.)
+}
+
 pub fn settings_button_hover_background() -> Rgba {
-    rgba(0xcba6f720)
+    rgba(0xcba6f724)
+}
+
+pub fn settings_gear_hover_color() -> Rgba {
+    rgba(0xf5c2e7ff)
+}
+
+#[inline]
+pub fn settings_button_hover_shadow_at(progress: f32) -> Vec<BoxShadow> {
+    let t = progress.clamp(0., 1.);
+    let base = rgba(0xcba6f758);
+    glow_shadow_rgba(Rgba { a: base.a * t, ..base }, 6. * t)
 }
 
 pub fn run_button_color() -> Rgba {
     rgba(RUN_MINT_GREEN_HEX)
+}
+
+pub fn run_button_background() -> Rgba {
+    rgba(0x7ee7871a)
+}
+
+pub fn run_button_border() -> Rgba {
+    rgba(0x7ee78750)
 }
 
 pub fn run_button_hover_color() -> Rgba {
@@ -167,12 +268,17 @@ pub fn run_button_hover_color() -> Rgba {
 }
 
 pub fn run_button_hover_background() -> Rgba {
-    rgba(0x7ee78730)
+    rgba(0x7ee7873e)
+}
+
+pub fn run_button_hover_border() -> Rgba {
+    rgba(0xa6e3a1cc)
 }
 
 #[inline]
-pub fn run_button_hover_shadow() -> Vec<BoxShadow> {
-    glow_shadow(0x7ee78758, 6.)
+pub fn run_button_shadow_at(progress: f32) -> Vec<BoxShadow> {
+    let t = progress.clamp(0., 1.);
+    glow_shadow_rgba(lerp_rgba(rgba(0x7ee78758), rgba(0x7ee787cc), t), 6. + 6. * t)
 }
 
 pub fn run_button_width() -> Pixels {

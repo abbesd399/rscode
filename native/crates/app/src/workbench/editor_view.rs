@@ -323,8 +323,35 @@ impl Workbench {
         if self.editor_groups.drawing_inactive || self.editors.active_index().is_none() {
             return actions;
         }
+        // CUSTOM_UI: glowing mint-green Run button at rest with intensified neon glow and subtle scale on hover.
+        let ([run_progress], run_moving) = super::transition::follow(
+            &self.run_button_transition,
+            [if self.run_button_hovered { 1. } else { 0. }],
+            Duration::from_millis(crate::custom_ui_tokens::RUN_BUTTON_HOVER_MS),
+            |x| super::transition::cubic_bezier(0.16, 1., 0.3, 1., x),
+            !self.is_motion_reduced(),
+        );
+        let run_scale = 1. + run_progress * (crate::custom_ui_tokens::RUN_BUTTON_HOVER_SCALE - 1.);
+        let run_color = crate::custom_ui_tokens::lerp_rgba(
+            crate::custom_ui_tokens::run_button_color(),
+            crate::custom_ui_tokens::run_button_hover_color(),
+            run_progress,
+        );
+        let run_bg = crate::custom_ui_tokens::lerp_rgba(
+            crate::custom_ui_tokens::run_button_background(),
+            crate::custom_ui_tokens::run_button_hover_background(),
+            run_progress,
+        );
+        let run_border = crate::custom_ui_tokens::lerp_rgba(
+            crate::custom_ui_tokens::run_button_border(),
+            crate::custom_ui_tokens::run_button_hover_border(),
+            run_progress,
+        );
+        let run_shadow = crate::custom_ui_tokens::run_button_shadow_at(run_progress);
         let run = self
-            .icon("play", crate::custom_ui_tokens::RUN_BUTTON_WIDTH, crate::custom_ui_tokens::RUN_BUTTON_ICON_PX, crate::custom_ui_tokens::run_button_color())
+            .styled_icon("play", crate::custom_ui_tokens::RUN_BUTTON_WIDTH, crate::custom_ui_tokens::RUN_BUTTON_ICON_PX, |icon| {
+                icon.text_color(run_color).with_transformation(gpui::Transformation::scale(gpui::size(run_scale, run_scale)))
+            })
             .id("custom-ui-run-active-file")
             .debug_selector(|| "custom-ui-run-active-file".into())
             .w(crate::custom_ui_tokens::run_button_width())
@@ -333,13 +360,18 @@ impl Workbench {
             .items_center()
             .justify_center()
             .rounded(crate::custom_ui_tokens::pill_radius())
+            .bg(run_bg)
+            .border_1()
+            .border_color(run_border)
+            .shadow(run_shadow)
             .cursor_pointer()
-            .hover(|button| {
-                button
-                    .bg(crate::custom_ui_tokens::run_button_hover_background())
-                    .text_color(crate::custom_ui_tokens::run_button_hover_color())
-                    .shadow(crate::custom_ui_tokens::run_button_hover_shadow())
-            })
+            .on_hover(cx.listener(|workbench, hovered: &bool, _, cx| {
+                if workbench.run_button_hovered != *hovered {
+                    workbench.run_button_hovered = *hovered;
+                    cx.notify();
+                }
+            }))
+            .when(run_moving, |button| button.child(super::transition::next_frame()))
             .on_click(cx.listener(|workbench, event: &gpui::ClickEvent, window, cx| {
                 // CUSTOM_UI: Shift+Click opens task picker; C/C++ files save, open PowerShell terminal, and compile+run directly; others invoke Code Runner.
                 if event.modifiers().shift {
@@ -1120,6 +1152,16 @@ impl Workbench {
                 .children(last_pinned_border.map(last_pinned_line));
         }
         let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(crate::custom_ui_tokens::pill_radius()).children(last_pinned_border.map(last_pinned_line));
+        // CUSTOM_UI: subtle lavender hover pill on inactive editor tabs matching custom-vscode.css.
+        if !self.theme.kind.is_high_contrast() {
+            let hover_bg = crate::custom_ui_tokens::inactive_tab_hover_background();
+            let hover_border = crate::custom_ui_tokens::inactive_tab_hover_border();
+            let _ = (colors, strokes);
+            return fill
+                .border_1()
+                .border_color(gpui::transparent_black())
+                .group_hover(tab_group, move |fill| fill.bg(hover_bg).border_color(hover_border));
+        }
         if self.theme.kind.is_high_contrast() {
             let contrast = self.color("contrastActiveBorder");
             return match active {
@@ -2366,7 +2408,7 @@ impl Workbench {
         // and stop blinking, the selection and the current line take their inactive colors (viewCursors.ts
         // `onFocusChanged`, selections.css `.focused`, currentLineHighlight.ts `_focused`).
         let focused = !self.editor_groups.drawing_inactive && window.is_window_active() && self.editor_focus.is_focused(window) && (!stacked || self.editors.active().is_some_and(|active| std::ptr::eq(active, editor)));
-        let layout = cursor_blink::Layout {
+        let cursor_layout = cursor_blink::Layout {
             width: self.editors.viewport.width,
             height: self.editors.viewport.height,
             content_left: metrics.content_left(),
@@ -2374,7 +2416,7 @@ impl Workbench {
             line_height: metrics.line_height,
             pixel_ratio: window.scale_factor(),
         };
-        let cursor_look = if focused { self.focused_cursor_look(editor, layout, window, cx) } else { None };
+        let cursor_look = if focused { self.focused_cursor_look(editor, cursor_layout, window, cx) } else { None };
         let visible_model_lines = (!range.is_empty()).then(|| (editor.model_line(range.start), editor.model_line(range.end - 1)));
         if let Some((start, end)) = visible_model_lines {
             editor.document().tokens.tokenize_viewport(&editor.document().lines, start, end);
@@ -2484,19 +2526,45 @@ impl Workbench {
                 // The x of the segment's first char in the model line's x, which the line's decorations use.
                 let shift = (segment.start_x(&layout) - segment.indent as f32) * char_width;
                 let collapsed = fold_starts.get(&index).copied().filter(|_| segment.first);
-                // lineNumbers.ts marks only the primary cursor's line active.
+                // CUSTOM_UI: active line number lights up with a glowing lavender halo, bold weight, and slight scale.
+                let is_active_line_number = index == primary_line && segment.first;
                 let number = line_number_column(metrics.line_numbers_width)
-                    .text_color(if index == primary_line { colors.active_number } else { colors.number })
+                    .text_color(if is_active_line_number {
+                        crate::custom_ui_tokens::active_line_number_color()
+                    } else if index == primary_line {
+                        colors.active_number
+                    } else {
+                        colors.number
+                    })
                     // lineNumbers.css `.relative-current-line-number`: the cursor's line number aligns left.
                     .when(metrics.line_numbers == LineNumbers::Relative && index == primary_line, |number| number.text_left())
                     // testing.css `.coverage-deco-gutter::before`: the fill sits under the number.
                     .when_some(coverage.get(&index).and_then(|line| self.coverage_gutter(*line)), |number, gutter| number.relative().child(gutter))
+                    .when(is_active_line_number, |number| {
+                        let scaled_size = (metrics.font_size * crate::custom_ui_tokens::ACTIVE_LINE_NUMBER_SCALE).round();
+                        number
+                            .relative()
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .text_size(px(scaled_size))
+                            .child(
+                                div()
+                                    .absolute()
+                                    .left(px(-4.))
+                                    .right(px(-3.))
+                                    .top(px(2.))
+                                    .bottom(px(2.))
+                                    .rounded(px(4.))
+                                    .bg(crate::custom_ui_tokens::active_line_number_glow_background())
+                                    .shadow(crate::custom_ui_tokens::active_line_number_shadow()),
+                            )
+                    })
                     .on_mouse_move(cx.listener(move |workbench, _: &MouseMoveEvent, _, _| workbench.testing.coverage.line_numbers_target = Some(model_id)))
                     .children(line_number_label(metrics.line_numbers, index, primary_line, editor.document().lines.len()).filter(|_| segment.first));
                 let mut current_line = div().absolute().inset_0();
                 if line_highlight && all_empty && (0..selections.len()).any(|cursor_index| editor.head_view_line(cursor_index) == view_line) {
-                    if let Some(background) = colors.line_background {
-                        current_line = current_line.bg(background);
+                    // CUSTOM_UI: soft left-to-right lavender gradient matching custom-vscode.css `.current-line`.
+                    if colors.line_background.is_some() {
+                        current_line = current_line.bg(crate::custom_ui_tokens::active_line_gradient()).rounded(px(4.));
                     }
                     if let Some(border) = colors.line_border {
                         current_line = current_line.border(px(line_border_width)).border_color(border);
@@ -2766,6 +2834,7 @@ impl Workbench {
                         continue;
                     }
                     let x = layout.cursor_x(selection.head.column, editor.drawn_past_injections(cursor_index)) * char_width;
+                    let target_y = view_line as f32 * metrics.line_height;
                     if block_cursor {
                         // viewCursor.ts block: one char wide (a tab too), the char under it in `editorCursor.background`,
                         // else the caret color's opposite (viewCursors.ts).
@@ -2781,13 +2850,27 @@ impl Workbench {
                             };
                             (chars, width)
                         };
+                        let (draw_left, top_offset) = self.smoothed_cursor_position(editor, cursor_layout, cursor_index, x, target_y, metrics.line_height, window);
                         let text_color = cursor_background.unwrap_or(gpui::Rgba { r: 1. - color.r, g: 1. - color.g, b: 1. - color.b, a: color.a });
-                        content = content.child(div().absolute().top(px(top)).left(px(x)).w(px(cluster_width)).h(px(height)).opacity(look.opacity).bg(color).text_color(text_color).child(under));
+                        content = content.child(div().absolute().top(px(top + top_offset)).left(px(draw_left)).w(px(cluster_width)).h(px(height)).rounded(px(1.)).opacity(look.opacity).bg(color).shadow(crate::custom_ui_tokens::cursor_glow_shadow()).text_color(text_color).child(under));
                         continue;
                     }
                     // viewCursor.ts: a 2px cursor sits 1px left, between the chars.
-                    let left = if x >= 1. { x - 1. } else { x };
-                    content = content.child(div().absolute().top(px(top)).left(px(left)).w(px(2.)).h(px(height)).opacity(look.opacity).bg(color));
+                    let target_left = if x >= 1. { x - 1. } else { x };
+                    // CUSTOM_UI: smooth 80ms caret glide + glowing lavender-to-blue gradient matching custom-vscode.css.
+                    let (draw_left, top_offset) = self.smoothed_cursor_position(editor, cursor_layout, cursor_index, target_left, target_y, metrics.line_height, window);
+                    content = content.child(
+                        div()
+                            .absolute()
+                            .top(px(top + top_offset))
+                            .left(px(draw_left))
+                            .w(px(2.))
+                            .h(px(height))
+                            .rounded(px(1.))
+                            .opacity(look.opacity)
+                            .bg(crate::custom_ui_tokens::cursor_gradient())
+                            .shadow(crate::custom_ui_tokens::cursor_glow_shadow()),
+                    );
                 }
                 if let Some(target) = self.text_drag.as_ref().and_then(|drag| drag.target).or(self.drop_target()).filter(|target| target.line == index) {
                     content = content.child(self.drop_target_marker(layout.x(target.column) * char_width));
