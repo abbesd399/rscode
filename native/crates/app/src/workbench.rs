@@ -2204,7 +2204,8 @@ impl Workbench {
                 .relative()
                 .when(!row.is_new && !is_edited, |row| row.child(hover))
                 .h(px(22.))
-                .mx(px(self.pane_row_inset()))
+                // CUSTOM_UI: crisp horizontal inset on Explorer rows so active pill stays detached from sidebar edges.
+                .mx(px(8.))
                 .flex()
                 .items_center()
                 .rounded(px(4.))
@@ -2218,7 +2219,8 @@ impl Workbench {
                         row.pl(px(11. + indent))
                         .child(match twistie {
                             Some(chevron) if has_nests => twistie_element(chevron).into_any_element(),
-                            Some(chevron) => self.icon(chevron, 16., 16., foreground).into_any_element(),
+                            // CUSTOM_UI: hide noisy folder disclosure chevrons for a cleaner VS Code-like tree.
+                            Some(_chevron) => div().size(px(16.)).flex_none().into_any_element(),
                             None => div().size(px(16.)).flex_none().into_any_element(),
                         })
                         .children(icon.map(|icon| icon.self_start().ml(px(3.))))

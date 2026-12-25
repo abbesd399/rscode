@@ -65,87 +65,79 @@ pub fn inactive_muted_text() -> Rgba {
     rgba(INACTIVE_MUTED_TEXT_HEX)
 }
 
-// CUSTOM_UI: double-layer LED halo (crisp inner ring + soft outer ambient glow), O(1) allocation.
+// CUSTOM_UI: single-pass lightweight shadow (keeps scrolling & hover buttery smooth on integrated GPUs), O(1).
 #[inline]
-fn led_glow_double(inner_hex: u32, inner_blur: f32, outer_hex: u32, outer_blur: f32) -> Vec<BoxShadow> {
-    vec![
-        BoxShadow {
-            color: Hsla::from(rgba(inner_hex)),
-            offset: point(px(0.), px(0.)),
-            blur_radius: px(inner_blur),
-            spread_radius: px(0.),
-            inset: false,
-        },
-        BoxShadow {
-            color: Hsla::from(rgba(outer_hex)),
-            offset: point(px(0.), px(0.)),
-            blur_radius: px(outer_blur),
-            spread_radius: px(0.),
-            inset: false,
-        },
-    ]
+fn glow_shadow(color_hex: u32, blur: f32) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: Hsla::from(rgba(color_hex)),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(blur),
+        spread_radius: px(0.),
+        inset: false,
+    }]
 }
 
 #[inline]
 pub fn active_tab_top_led() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f733)), 0.),
-        linear_color_stop(Hsla::from(rgba(0xe9d5ffff)), 0.5),
+        linear_color_stop(Hsla::from(rgba(0xcba6f728)), 0.),
+        linear_color_stop(Hsla::from(rgba(0xd8b4feff)), 0.5),
     )
 }
 
 #[inline]
 pub fn title_pill_background() -> Rgba {
-    rgba(0xcba6f716)
+    rgba(0x1f212ecc)
 }
 
 #[inline]
 pub fn title_pill_border() -> Rgba {
-    rgba(0xcba6f748)
+    rgba(0xcba6f738)
 }
 
 #[inline]
 pub fn title_pill_shadow() -> Vec<BoxShadow> {
-    led_glow_double(0xcba6f738, 4., 0x9c82e828, 12.)
+    glow_shadow(0xcba6f71e, 4.)
 }
 
 #[inline]
 pub fn active_tab_background() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f744)), 0.),
-        linear_color_stop(Hsla::from(rgba(0x282c34f2)), 1.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f72c)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x282c34e6)), 1.),
     )
 }
 
 #[inline]
 pub fn active_tab_border() -> Rgba {
-    rgba(0xcba6f7aa)
+    rgba(0xcba6f770)
 }
 
 #[inline]
 pub fn active_tab_shadow() -> Vec<BoxShadow> {
-    led_glow_double(0xcba6f750, 4., 0x9c82e838, 14.)
+    glow_shadow(0xcba6f728, 5.)
 }
 
 #[inline]
 pub fn active_row_background() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(Hsla::from(rgba(0xcba6f744)), 0.),
-        linear_color_stop(Hsla::from(rgba(0x21242ca8)), 1.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f728)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x89b4fa10)), 1.),
     )
 }
 
 #[inline]
 pub fn active_row_border() -> Rgba {
-    rgba(0xcba6f788)
+    rgba(0xcba6f766)
 }
 
+// No blur shadow on scrolling tree rows so Explorer scrolling stays 100% stutter-free.
 #[inline]
 pub fn active_row_shadow() -> Vec<BoxShadow> {
-    led_glow_double(0xcba6f740, 3., 0x9c82e82e, 10.)
+    Vec::new()
 }
 
 pub fn active_row_accent() -> Rgba {
@@ -170,7 +162,7 @@ pub fn run_button_hover_background() -> Rgba {
 
 #[inline]
 pub fn run_button_hover_shadow() -> Vec<BoxShadow> {
-    led_glow_double(0x7ee78788, 4., 0x7ee78744, 16.)
+    glow_shadow(0x7ee78758, 6.)
 }
 
 pub fn run_button_width() -> Pixels {

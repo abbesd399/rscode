@@ -251,8 +251,8 @@ impl Workbench {
             .flex()
             .map(|lower| match connected {
                 true => lower.bg(self.tab_strip_background()),
-                // tabs.css: the pills' strip is editorGroupHeader.tabsBackground over the editor's, 2px in from the start.
-                false => lower.bg(self.pill_tab_strip_background()).when(!self.legacy_tab_sizing(), |bar| bar.pl(px(2.))),
+                // CUSTOM_UI: give detached active tab pill clean left breathing room.
+                false => lower.bg(self.pill_tab_strip_background()).pl(px(8.)),
             })
             .when(!two_bars, |lower| self.clip_to_part_corners(lower))
             .children(bottom_line)
