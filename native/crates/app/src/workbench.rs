@@ -2301,7 +2301,8 @@ impl Workbench {
                     let line = div().absolute().left_0().w_full().h(px(1.)).bg(color);
                     row.relative().child(if top { line.top_0() } else { line.bottom_0() })
                 })
-                .when_some(focus_outline.filter(|_| is_focused && !is_edited), |row, color| {
+                // CUSTOM_UI: skip inner 4px focus outline when the selected row already renders its rounded pill border.
+                .when_some(focus_outline.filter(|_| is_focused && !is_selected && !is_edited), |row, color| {
                     row.relative().child(div().absolute().inset_0().rounded(px(4.)).border_1().border_color(color))
                 })
                 .when_some(drag, |row, drag| row.on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone())))

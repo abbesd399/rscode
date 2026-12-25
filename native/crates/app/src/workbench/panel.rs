@@ -852,8 +852,10 @@ impl Workbench {
     /// modernTab.hoverBackground; a dashed contrastActiveBorder outline in high contrast. An icon tab's is 24px square
     /// and centered (connectedPaneTabs.css).
     pub(super) fn inactive_pane_tab_hover(&self, group: &SharedString, icon: bool) -> Div {
-        let indicator = div().absolute().top(px((TITLE_HEIGHT - 24.) / 2.)).h(px(24.)).rounded(px(4.));
-        let indicator = if icon { indicator.left(px((ICON_TAB_WIDTH - 24.) / 2.)).w(px(24.)) } else { indicator.left(px(2.)).right(px(2.)) };
+        // CUSTOM_UI: match 8px squircle radius and 26x26 icon pill dimensions from custom-vscode.css.
+        let (height, inset_x) = if icon { (26., (ICON_TAB_WIDTH - 26.) / 2.) } else { (24., 2.) };
+        let indicator = div().absolute().top(px((TITLE_HEIGHT - height) / 2.)).h(px(height)).rounded(crate::custom_ui_tokens::tab_pill_radius());
+        let indicator = if icon { indicator.left(px(inset_x)).w(px(26.)) } else { indicator.left(px(inset_x)).right(px(inset_x)) };
         if self.theme.kind.is_high_contrast() {
             let border = self.color("contrastActiveBorder");
             return indicator.border_1().border_dashed().border_color(gpui::transparent_black()).group_hover(group.clone(), move |indicator| indicator.border_color(border));
@@ -866,38 +868,41 @@ impl Workbench {
     /// `.tab-connected-edge` and the 7px shoulders curving into the strip's bottom line. The first tab meets the part's
     /// corner: no left edge or shoulder, its outer left corner square in compact density. A footer's tab opens upward
     /// (`.footer`, `scaleY(-1)`).
-    // CUSTOM_UI: detached 6px rounded lavender pill for active panel/sidebar composite tabs.
+    // CUSTOM_UI: understated 26x26 8px squircle for active sidebar/auxiliary icon tabs (no LED bar/glow) and 8px pill for panel tabs.
     pub(super) fn connected_pane_tab_fill(&self, first: bool, footer: bool, part: Part) -> Div {
-        let _ = (first, footer, part);
-        let top = (TITLE_HEIGHT - 24.) / 2.;
-        div()
+        let _ = (first, footer);
+        let is_icon_tab = matches!(part, Part::SideBar | Part::AuxiliaryBar);
+        let (height, inset_x) = if is_icon_tab { (26., (ICON_TAB_WIDTH - 26.) / 2.) } else { (24., 4.) };
+        let top = (TITLE_HEIGHT - height) / 2.;
+        let fill = div()
+            .debug_selector(|| "active-composite-tab".into())
             .absolute()
-            .inset_0()
-            .child(
-                div()
-                    .debug_selector(|| "active-composite-tab".into())
-                    .absolute()
-                    .left(px(4.))
-                    .right(px(4.))
-                    .top(px(top))
-                    .h(px(24.))
-                    .rounded(crate::custom_ui_tokens::pill_radius())
-                    .bg(crate::custom_ui_tokens::active_tab_background())
-                    .border_1()
-                    .border_color(crate::custom_ui_tokens::active_tab_border())
-                    .shadow(crate::custom_ui_tokens::active_tab_shadow())
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left(px(6.))
-                            .right(px(6.))
-                            .h(px(2.))
-                            .flex()
-                            .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_left()))
-                            .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_right())),
-                    ),
-            )
+            .left(px(inset_x))
+            .right(px(inset_x))
+            .top(px(top))
+            .h(px(height))
+            .rounded(crate::custom_ui_tokens::tab_pill_radius())
+            .border_1();
+        let fill = if is_icon_tab {
+            fill.bg(crate::custom_ui_tokens::sidebar_icon_active_background())
+                .border_color(crate::custom_ui_tokens::sidebar_icon_active_border())
+        } else {
+            fill.bg(crate::custom_ui_tokens::active_tab_background())
+                .border_color(crate::custom_ui_tokens::active_tab_border())
+                .shadow(crate::custom_ui_tokens::active_tab_shadow())
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left(px(8.))
+                        .right(px(8.))
+                        .h(px(2.))
+                        .flex()
+                        .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_left()))
+                        .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_right())),
+                )
+        };
+        div().absolute().inset_0().child(fill)
     }
 
     /// compositeBarActions.ts `computeTitle`: the name and the keybinding of the open command of the container's

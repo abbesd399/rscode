@@ -323,7 +323,7 @@ impl Workbench {
         if self.editor_groups.drawing_inactive || self.editors.active_index().is_none() {
             return actions;
         }
-        // CUSTOM_UI: glowing mint-green Run button at rest with intensified neon glow and subtle scale on hover.
+        // CUSTOM_UI: clean unboxed hollow mint-green Run icon at rest; soft circular halo and subtle scale on hover only.
         let ([run_progress], run_moving) = super::transition::follow(
             &self.run_button_transition,
             [if self.run_button_hovered { 1. } else { 0. }],
@@ -337,17 +337,7 @@ impl Workbench {
             crate::custom_ui_tokens::run_button_hover_color(),
             run_progress,
         );
-        let run_bg = crate::custom_ui_tokens::lerp_rgba(
-            crate::custom_ui_tokens::run_button_background(),
-            crate::custom_ui_tokens::run_button_hover_background(),
-            run_progress,
-        );
-        let run_border = crate::custom_ui_tokens::lerp_rgba(
-            crate::custom_ui_tokens::run_button_border(),
-            crate::custom_ui_tokens::run_button_hover_border(),
-            run_progress,
-        );
-        let run_shadow = crate::custom_ui_tokens::run_button_shadow_at(run_progress);
+        let run_hover_bg = crate::custom_ui_tokens::run_button_hover_background();
         let run = self
             .styled_icon("play", crate::custom_ui_tokens::RUN_BUTTON_WIDTH, crate::custom_ui_tokens::RUN_BUTTON_ICON_PX, |icon| {
                 icon.text_color(run_color).with_transformation(gpui::Transformation::scale(gpui::size(run_scale, run_scale)))
@@ -356,14 +346,16 @@ impl Workbench {
             .debug_selector(|| "custom-ui-run-active-file".into())
             .w(crate::custom_ui_tokens::run_button_width())
             .h(crate::custom_ui_tokens::run_button_height())
+            .mr(px(6.))
             .flex()
             .items_center()
             .justify_center()
-            .rounded(crate::custom_ui_tokens::pill_radius())
-            .bg(run_bg)
-            .border_1()
-            .border_color(run_border)
-            .shadow(run_shadow)
+            .rounded_full()
+            .when(run_progress > 0.01, |button| {
+                button
+                    .bg(Rgba { a: run_hover_bg.a * run_progress, ..run_hover_bg })
+                    .shadow(crate::custom_ui_tokens::run_button_shadow_at(run_progress))
+            })
             .cursor_pointer()
             .on_hover(cx.listener(|workbench, hovered: &bool, _, cx| {
                 if workbench.run_button_hovered != *hovered {
@@ -945,7 +937,8 @@ impl Workbench {
             .map(|tab| match (file_icon, compact) {
                 (Some(icon), true) => tab.pl(px(5.)).child(icon.mt(px(content_top))),
                 (None, true) => tab.px(px(4.)).child(label.flex_1().justify_center()),
-                (Some(icon), false) => tab.pl(px(6.)).pr(px(trailing)).child(icon.mt(px(content_top))).child(label.ml(px(6.))),
+                // CUSTOM_UI: extra left inset on pill tabs so the file icon sits cleanly inside the rounded border.
+                (Some(icon), false) => tab.pl(px(if pill { 10. } else { 6. })).pr(px(trailing)).child(icon.mt(px(content_top))).child(label.ml(px(6.))),
                 (None, false) => tab.pl(px(8.)).pr(px(trailing)).child(label),
             })
             .children(lock)
@@ -1124,7 +1117,7 @@ impl Workbench {
     /// Without high contrast it is outlined in the tab border, the active one with a top and a bottom stroke inset by its
     /// radius, a hovered inactive one with the hover border along its bottom.
     fn pill_tab_fill(&self, active: bool, colors: crate::theme::EditorTabColors, strokes: crate::theme::EditorTabStrokes, last_pinned_border: Option<Rgba>, top: f32, tab_group: gpui::SharedString) -> Div {
-        // CUSTOM_UI: detached 6px rounded lavender pill with glowing top LED accent strip for active editor tabs.
+        // CUSTOM_UI: detached 8px rounded slate-lavender pill with subtle fading top lavender strip for active editor tabs.
         if active {
             let _ = (colors, strokes, tab_group);
             return div()
@@ -1133,7 +1126,7 @@ impl Workbench {
                 .right(px(2.))
                 .top(px(top))
                 .h(px(24.))
-                .rounded(crate::custom_ui_tokens::pill_radius())
+                .rounded(crate::custom_ui_tokens::tab_pill_radius())
                 .bg(crate::custom_ui_tokens::active_tab_background())
                 .border_1()
                 .border_color(crate::custom_ui_tokens::active_tab_border())
@@ -1142,8 +1135,8 @@ impl Workbench {
                     div()
                         .absolute()
                         .top_0()
-                        .left(px(6.))
-                        .right(px(6.))
+                        .left(px(8.))
+                        .right(px(8.))
                         .h(px(2.))
                         .flex()
                         .child(div().flex_1().h_full().bg(crate::custom_ui_tokens::active_tab_top_led_left()))
@@ -1151,39 +1144,21 @@ impl Workbench {
                 )
                 .children(last_pinned_border.map(last_pinned_line));
         }
-        let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(crate::custom_ui_tokens::pill_radius()).children(last_pinned_border.map(last_pinned_line));
+        let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(crate::custom_ui_tokens::tab_pill_radius()).children(last_pinned_border.map(last_pinned_line));
         // CUSTOM_UI: subtle lavender hover pill on inactive editor tabs matching custom-vscode.css.
+        let _ = (colors, strokes);
         if !self.theme.kind.is_high_contrast() {
             let hover_bg = crate::custom_ui_tokens::inactive_tab_hover_background();
             let hover_border = crate::custom_ui_tokens::inactive_tab_hover_border();
-            let _ = (colors, strokes);
-            return fill
-                .border_1()
+            fill.border_1()
                 .border_color(gpui::transparent_black())
-                .group_hover(tab_group, move |fill| fill.bg(hover_bg).border_color(hover_border));
-        }
-        if self.theme.kind.is_high_contrast() {
+                .group_hover(tab_group, move |fill| fill.bg(hover_bg).border_color(hover_border))
+        } else {
             let contrast = self.color("contrastActiveBorder");
-            return match active {
-                true => fill.border_1().border_color(contrast),
-                false => fill.border_1().border_color(self.color("tab.border")).group_hover(tab_group, move |fill| fill.border_dashed().border_color(contrast)),
-            };
+            fill.border_1()
+                .border_color(self.color("tab.border"))
+                .group_hover(tab_group, move |fill| fill.border_dashed().border_color(contrast))
         }
-        let (rest, hover) = match active {
-            true => (colors.active_background, colors.active_hover_background),
-            false => (colors.inactive_background, colors.hover_background),
-        };
-        let transparent = gpui::transparent_black().into();
-        let hover = hover.unwrap_or(transparent);
-        // tabs.css `.tab-fill::before` and `::after`: 4px in from the padding box, on the border rows.
-        let stroke = |color: Rgba| div().absolute().left(px(5.)).right(px(5.)).h(px(1.)).bg(color);
-        fill.bg(rest.unwrap_or(transparent))
-            .when_some(strokes.border, |fill, color| fill.border_1().border_color(color))
-            .when(active, |fill| fill.children(strokes.active_border_top.map(|color| stroke(color).top_0())).children(strokes.active_border.map(|color| stroke(color).bottom_0())))
-            // shortcut: the hover border is a line over the bottom border, where tabs.css recolors that border; GPUI has
-            // one border color per box. Upgrade when the two borders are both customized and must match pixel for pixel.
-            .when(!active, |fill| fill.children(strokes.hover_border.map(|color| stroke(color).left(px(4.)).right(px(4.)).bottom_0().invisible().group_hover(tab_group.clone(), |line| line.visible()))))
-            .group_hover(tab_group, move |fill| fill.bg(hover))
     }
 
     /// tabs.css `.tab:hover > .tab-actions` and `.tab-actions:focus-within`: a pill's 24px action column in the opaque
@@ -2526,7 +2501,7 @@ impl Workbench {
                 // The x of the segment's first char in the model line's x, which the line's decorations use.
                 let shift = (segment.start_x(&layout) - segment.indent as f32) * char_width;
                 let collapsed = fold_starts.get(&index).copied().filter(|_| segment.first);
-                // CUSTOM_UI: active line number lights up with a glowing lavender halo, bold weight, and slight scale.
+                // CUSTOM_UI: clean lavender active line number with bold weight and subtle scale (no boxy background/shadow).
                 let is_active_line_number = index == primary_line && segment.first;
                 let number = line_number_column(metrics.line_numbers_width)
                     .text_color(if is_active_line_number {
@@ -2543,20 +2518,8 @@ impl Workbench {
                     .when(is_active_line_number, |number| {
                         let scaled_size = (metrics.font_size * crate::custom_ui_tokens::ACTIVE_LINE_NUMBER_SCALE).round();
                         number
-                            .relative()
                             .font_weight(gpui::FontWeight::BOLD)
                             .text_size(px(scaled_size))
-                            .child(
-                                div()
-                                    .absolute()
-                                    .left(px(-4.))
-                                    .right(px(-3.))
-                                    .top(px(2.))
-                                    .bottom(px(2.))
-                                    .rounded(px(4.))
-                                    .bg(crate::custom_ui_tokens::active_line_number_glow_background())
-                                    .shadow(crate::custom_ui_tokens::active_line_number_shadow()),
-                            )
                     })
                     .on_mouse_move(cx.listener(move |workbench, _: &MouseMoveEvent, _, _| workbench.testing.coverage.line_numbers_target = Some(model_id)))
                     .children(line_number_label(metrics.line_numbers, index, primary_line, editor.document().lines.len()).filter(|_| segment.first));
