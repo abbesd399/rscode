@@ -1031,6 +1031,8 @@ impl Workbench {
     }
 
     /// notificationsCommands.ts's `MenuId.TitleBar` bell.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn notifications_title_bar_item(&self, foreground: Rgba, cx: &mut Context<Self>) -> Stateful<Div> {
         self.icon("bell", 22., 16., foreground)
             .id("titlebar.notifications")

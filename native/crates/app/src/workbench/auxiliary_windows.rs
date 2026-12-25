@@ -60,6 +60,8 @@ struct AuxiliaryWindowState {
 /// What the title bar of an editor window shows of the window's state.
 #[derive(Clone, Copy)]
 pub(super) struct EditorWindowTitle {
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) always_on_top: bool,
     pub(super) compact: bool,
 }
@@ -505,6 +507,8 @@ impl Workbench {
 
     /// An editor window's `MenuId.LayoutControlMenu` items: Turn On/Off Compact Mode (auxiliaryEditorPart.ts, order 0)
     /// and Turn On/Off Always on Top (windowActions.ts, order 1).
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn editor_window_title_actions(&self, state: EditorWindowTitle, foreground: Rgba, cx: &mut Context<Self>) -> [(&'static str, gpui::Stateful<gpui::Div>); 2] {
         let compact = match state.compact {
             true => ("screen-normal", "Turn Off Compact Mode", "workbench.action.disableCompactAuxiliaryWindow"),

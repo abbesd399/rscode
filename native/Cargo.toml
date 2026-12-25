@@ -13,6 +13,8 @@ license = "Apache-2.0"
 # cargo gc clippy --workspace --all-targets --locked -- -D warnings
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
+# CUSTOM_UI: silence harmless MSVC LNK4217 warnings from static tree-sitter + wasmtime
+linker_messages = "allow"
 
 # Every other clippy lint is off: the port follows upstream's shape, not clippy's style.
 [workspace.lints.clippy]

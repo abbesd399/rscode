@@ -65,6 +65,8 @@ pub(super) struct NamedLayouts {
     /// The saving every `SAVE_INTERVAL`, from the window's restore on.
     periodic_save: Option<Task<()>>,
     /// Where the layout control in the title bar is, which its menu opens under.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) control_bounds: Rc<Cell<Bounds<Pixels>>>,
 }
 
@@ -283,6 +285,8 @@ impl Workbench {
     /// namedLayouts.contribution.ts `NamedLayoutsMenu`: the layouts as its `navigation` group, the active one checked,
     /// then what the window shows and the actions that manage the layouts. A layout's name is its label as it is, as a
     /// native menu shows it: the port's menus take no single `&` for a mnemonic.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn named_layouts_menu_actions(&self, context: &dyn crate::contextkey::Context) -> Vec<MenuAction> {
         let active = self.active_layout_id();
         let mut actions: Vec<MenuAction> = self
@@ -300,6 +304,8 @@ impl Workbench {
 
     /// `updateLayoutControlEntry`: the title, hover and accessible name of the layout control, which names the active
     /// layout once the window restored.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn layout_control_title(&self) -> String {
         match self.named_layouts.baseline {
             Some(_) => crate::nls::localize_args("vs/workbench/contrib/namedLayouts/browser/namedLayouts.contribution#activeLayoutControl", "Layout: {0}", &[&self.active_named_layout().name]),
@@ -308,6 +314,8 @@ impl Workbench {
     }
 
     /// The layout control's `SubmenuItemAction`: `NamedLayoutsMenu` under the button.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn show_named_layouts_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.forget_deleted_named_layout();
         let context = self.key_context(window);
@@ -318,6 +326,8 @@ impl Workbench {
 
     /// Whether the layout control in the title bar is the button of `NamedLayoutsMenu`, in place of the toggles and
     /// Customize Layout... (`LayoutSettings.NAMED_LAYOUTS` in the `when` of each).
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn named_layouts_control(&self) -> bool {
         self.named_layouts_enabled()
     }

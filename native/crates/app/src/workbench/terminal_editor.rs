@@ -276,6 +276,8 @@ impl Workbench {
     }
 
     /// terminalMenus.ts `EditorTitle` navigation: New Terminal (order 0) with terminalEditor.ts's profile dropdown.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(super) fn terminal_editor_title_action(&self, bar: Option<&'static str>, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         self.active_terminal_editor()?;
         let foreground = self.color("icon.foreground");

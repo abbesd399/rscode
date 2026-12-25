@@ -60,6 +60,8 @@ impl Workbench {
     /// merge editor's layout items first, right aligned below the button (editorTabsControl.ts `AnchorAlignment.RIGHT`).
     /// In the title bar (`in_title_bar`) it is the title toolbar's overflow, which adds the layout control's secondary
     /// items.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(super) fn editor_title_more_button(&self, color: Rgba, in_title_bar: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let bounds = Rc::new(Cell::new(Bounds::default()));
         let measured = bounds.clone();
@@ -79,6 +81,8 @@ impl Workbench {
             .child(self.hover_target("editor-title-more-hover", super::hover::HoverContent::Text(crate::nls::localize_key(Some("vs/base/browser/ui/toolbar/toolbar#moreActions"), "More Actions...").into_owned()), super::hover::HoverOptions::mouse()))
     }
 
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(super) fn show_editor_title_menu(&mut self, anchor: Bounds<Pixels>, in_title_bar: bool, window: &mut Window, cx: &mut Context<Self>) {
         let mut context = self.key_context(window);
         context.insert("isSessionsWindow".into(), json!(false));
@@ -110,6 +114,8 @@ impl Workbench {
 
     /// editorGroupView.ts `createEditorActions`' secondary actions: a merge editor's layout items, `MenuId.EditorTitle`
     /// but its `navigation` group, and "Reopen Editor With" last while another editor type can open the resource.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     fn editor_title_secondary_actions(&mut self, context: &crate::contextkey::KeyContext) -> Vec<MenuAction> {
         let mut actions = match self.editors.active_merge() {
             Some(_) => self.merge_more_actions(),

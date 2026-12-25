@@ -59,6 +59,8 @@ const LINE_NUMBERS_MIN_CHARS: usize = 5;
 const LINE_DECORATIONS_WIDTH: f32 = 10.;
 
 /// actions.ts `MenuId.EditorTitle` items of the multi diff editor: command, icon, title, order and `when`.
+// CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+#[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
 const TITLE_ACTIONS: [(&str, &str, &str, f64, &str); 4] = [
     ("multiDiffEditor.goToPreviousChange", "arrow-up", "Go to Previous Change", 1., "activeEditor == 'multiDiffEditor'"),
     ("multiDiffEditor.goToNextChange", "arrow-down", "Go to Next Change", 2., "activeEditor == 'multiDiffEditor'"),
@@ -956,6 +958,8 @@ impl Workbench {
     }
 
     /// The editor title's `navigation` actions whose `when` holds in `context`.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(super) fn multi_diff_title_actions(&self, context: &crate::contextkey::KeyContext, cx: &mut Context<Self>) -> Vec<(f64, gpui::Stateful<Div>)> {
         let mut actions = Vec::new();
         for (command, icon, title, order, when) in TITLE_ACTIONS {

@@ -402,6 +402,8 @@ impl Workbench {
 
     /// editor.contribution.ts: without tabs (`!editorTabsVisible`) the title closes the active editor, `close-dirty`
     /// while it is dirty, and unpins a sticky one (`pinned`, `pinned-dirty`).
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     fn editor_title_close_action(&self, icon_color: gpui::Rgba, cx: &mut Context<Self>) -> Option<gpui::Stateful<Div>> {
         if self.editor_show_tabs() == "multiple" || self.drawing_compact_part() {
             return None;
@@ -500,6 +502,8 @@ impl Workbench {
 
     /// The `navigation` group of `MenuId.EditorTitle` by order: the diff editor's built-in actions and the
     /// extensions' `editor/title` items, run with the active editor's resource.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     fn editor_title_actions(&self, bar: Option<&'static str>, context: &OnceCell<KeyContext>, window: &Window, cx: &mut Context<Self>) -> Vec<(f64, gpui::AnyElement)> {
         let mut items = self.diff_title_actions(cx);
         // Copied only when the title sees another `editorLangId` than the shared context has.

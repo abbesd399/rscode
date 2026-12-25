@@ -240,6 +240,8 @@ pub enum Entry {
 pub struct Toggled {
     pub condition: Expr,
     pub title: Option<String>,
+    // CUSTOM_UI: unused after minimal title bar removed menu action toggles
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar/sidebar")]
     pub icon: Option<String>,
 }
 

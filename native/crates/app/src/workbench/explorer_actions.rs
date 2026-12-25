@@ -15,7 +15,6 @@ use serde_json::{Value, json};
 
 use super::Workbench;
 use super::explorer_find::ExplorerFind;
-use super::hover::HoverOptions;
 use super::input_box_view::{InputId, InputLook, InputView};
 use super::list_scroll::ListId;
 use super::search_view::SideBarView;
@@ -219,6 +218,8 @@ impl Workbench {
     }
 
     /// Shown without a hover: the focus is in the pane, its header or its actions, or `workbench.view.alwaysShowHeaderActions` is on.
+    // CUSTOM_UI: retained for upstream compatibility after Explorer header simplification
+    #[allow(dead_code, reason = "unused after CUSTOM_UI Explorer header simplification")]
     pub(super) fn explorer_title_actions_shown(&self, window: &Window) -> bool {
         let header_focused = self.pane_header_focused(super::view_panes::FILE_VIEW, window);
         let focus_within = self.explorer.focus.is_focused(window) || self.explorer.input_focus.is_focused(window) || self.explorer.find.focus.is_focused(window) || header_focused || self.focused_action_bar(window) == Some(super::view_panes::FILE_VIEW);

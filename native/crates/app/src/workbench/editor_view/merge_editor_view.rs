@@ -698,6 +698,8 @@ impl Workbench {
     }
 
     /// The merge editor's `navigation` actions of the editor title: Open File, previous and next unhandled conflict.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(in crate::workbench) fn merge_title_actions(&self, cx: &mut Context<Self>) -> Vec<(f64, gpui::Stateful<Div>)> {
         if self.editors.active_merge().is_none() {
             return Vec::new();
@@ -725,6 +727,8 @@ impl Workbench {
     }
 
     /// The editor title's "More Actions..." of a merge editor: its `1_merge`, `2_merge` and `3_merge` items.
+    // CUSTOM_UI: retained for upstream compatibility after minimal editor title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI editor title bar simplification")]
     pub(in crate::workbench) fn merge_more_actions(&self) -> Vec<MenuAction> {
         let layout = self.merge_layout();
         let item = |id: &str, title: &str, checked: bool| MenuAction::Command { id: id.into(), title: title.into(), enabled: true, checked, alt: None };

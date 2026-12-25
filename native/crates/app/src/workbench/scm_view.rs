@@ -1736,6 +1736,8 @@ impl Workbench {
     /// a chevron that opens the submenu. None when the submenu has no commands. With `exclude_primary`
     /// (`excludePrimaryActionFromDropdown`, no `togglePrimaryAction`) the first command stays the primary, the dropdown
     /// leaves it out, and a checked primary paints `actionBar.toggledBackground` across both parts.
+    // CUSTOM_UI: retained for upstream compatibility after Explorer/SCM simplification
+    #[allow(dead_code, reason = "unused after CUSTOM_UI toolbar simplification")]
     pub(in crate::workbench) fn split_button(&self, submenu: MenuId, submenu_title: String, exclude_primary: bool, context: &crate::contextkey::KeyContext, args: Vec<Value>, foreground: Rgba, cx: &mut Context<Self>) -> Option<gpui::Stateful<Div>> {
         let actions = crate::menus::menu_actions(&self.menus, submenu, context);
         let storage_key = format!("{submenu:?}_lastActionId");
@@ -1799,6 +1801,8 @@ fn scm_control_inset(level: usize, tree_indent: f32) -> f32 {
 }
 
 /// `actions` without the command `id`, then `Separator.clean`: no separator first, last or after another.
+// CUSTOM_UI: retained for upstream compatibility after Explorer/SCM simplification
+#[allow(dead_code, reason = "unused after CUSTOM_UI toolbar simplification")]
 fn without_command(actions: Vec<crate::menus::MenuAction>, id: &str) -> Vec<crate::menus::MenuAction> {
     let mut cleaned = Vec::new();
     for action in actions {

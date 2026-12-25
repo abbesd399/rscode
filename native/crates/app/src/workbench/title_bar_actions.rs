@@ -15,6 +15,8 @@ const REVEAL_PATH_COMMAND: &str = "workbench.action.revealPathInFinder";
 /// The command center's one item, `CommandCenterCenter`.
 const QUICK_OPEN_WITH_MODES: &str = "workbench.action.quickOpenWithModes";
 /// titlebarActions.ts `TitleBarLeadingActionsGroup`.
+// CUSTOM_UI: retained for upstream compatibility after minimal title bar
+#[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
 pub(super) const TITLE_BAR_LEADING_GROUP: &str = "0_leading";
 
 impl Workbench {
@@ -75,6 +77,8 @@ impl Workbench {
 
     /// titlebarPart.ts `globalToolbarMenu`: the buttons of `MenuId.TitleBar`'s `group`, `0_leading` or `navigation`; a
     /// submenu is a dropdown (`SubmenuEntryActionViewItem`), left out while it has no actions.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn title_bar_global_buttons(&self, group: &str, foreground: Rgba, context: &crate::contextkey::KeyContext, cx: &mut Context<Self>) -> Vec<(String, Stateful<Div>)> {
         let mut items: Vec<&MenuItem> = self.menus.iter().filter(|item| item.menu == MenuId::TitleBar && item.group == group && item.when.as_ref().is_none_or(|when| when.evaluate(context))).collect();
         items.sort_by(|a, b| compare_menu_items(a, b));
@@ -94,6 +98,8 @@ impl Workbench {
     }
 
     /// `MenuId.TitleBar`'s groups but `0_leading` and `navigation`, which go to the toolbar's overflow.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn title_bar_global_secondary_actions(&self, context: &crate::contextkey::KeyContext) -> Vec<MenuAction> {
         menu_group_actions(&self.menus, MenuId::TitleBar, context, |group| group != TITLE_BAR_LEADING_GROUP && group != "navigation")
     }

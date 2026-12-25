@@ -336,6 +336,8 @@ impl Workbench {
     }
 
     /// statusbarColorProvider.ts `update`: with the toolbar in the command center, its background while debugging.
+    // CUSTOM_UI: retained for upstream compatibility after minimal title bar
+    #[allow(dead_code, reason = "unused after CUSTOM_UI minimal titlebar")]
     pub(super) fn command_center_debugging(&self) -> bool {
         self.setting("debug.toolBarLocation") == "commandCenter" && self.debug_in_status_bar_mode()
     }

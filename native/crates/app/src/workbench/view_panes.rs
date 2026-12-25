@@ -800,6 +800,8 @@ impl Workbench {
         }
     }
 
+    // CUSTOM_UI: retained for upstream compatibility after Explorer header simplification
+    #[allow(dead_code, reason = "unused after CUSTOM_UI Explorer header simplification")]
     pub(super) fn pane_header_focused(&self, id: &'static str, window: &Window) -> bool {
         self.explorer_panes.focus.get(id).is_some_and(|focus| focus.is_focused(window))
     }
